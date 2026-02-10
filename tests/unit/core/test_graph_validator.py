@@ -1,55 +1,13 @@
 """Tests for GraphValidator — structural validation of agent graphs."""
 
 import uuid
-from types import SimpleNamespace
-from typing import Any
 
 import pytest
 from scripts.core.graph.types import ENTRY, ENTRY_EXIT, EXIT
 from scripts.core.graph.validator import GraphValidator
 from scripts.storage.exceptions import EntityNotFoundError
 
-
-class StubGraphRepository:
-    """Stub repository that returns pre-configured graph data."""
-
-    def __init__(self, graph: Any = None) -> None:
-        self._graph = graph
-
-    def get_by_id(self, id: uuid.UUID, include_deleted: bool = False) -> Any:
-        return self._graph
-
-
-def _make_graph(
-    nodes: list[tuple[uuid.UUID, str, str]],
-    edges: list[tuple[uuid.UUID, uuid.UUID, str]],
-) -> SimpleNamespace:
-    """Build a stub graph with node and edge objects for testing.
-
-    nodes: list of (id, name, node_type) tuples
-    edges: list of (source_node_id, target_node_id, edge_type) tuples
-    """
-    graph_id = uuid.uuid4()
-
-    node_objects = [
-        SimpleNamespace(id=nid, graph_id=graph_id, name=name, node_type=ntype)
-        for nid, name, ntype in nodes
-    ]
-
-    edge_objects = [
-        SimpleNamespace(
-            id=uuid.uuid4(),
-            graph_id=graph_id,
-            source_node_id=src,
-            target_node_id=tgt,
-            edge_type=etype,
-        )
-        for src, tgt, etype in edges
-    ]
-
-    return SimpleNamespace(
-        id=graph_id, name="test-graph", nodes=node_objects, edges=edge_objects
-    )
+from tests.unit.core.stubs import StubGraphRepository, make_graph
 
 
 class TestGraphValidatorErrors:
@@ -59,7 +17,7 @@ class TestGraphValidatorErrors:
         """Test 1.1: Validator returns invalid with missing_entry error."""
         n1 = uuid.uuid4()
         n2 = uuid.uuid4()
-        graph = _make_graph(
+        graph = make_graph(
             nodes=[(n1, "node-a", "llm_call"), (n2, "node-b", "llm_call")],
             edges=[(n1, n2, "unconditional")],
         )
@@ -76,7 +34,7 @@ class TestGraphValidatorErrors:
         """Test 1.2: Validator returns invalid with missing_exit error."""
         n1 = uuid.uuid4()
         n2 = uuid.uuid4()
-        graph = _make_graph(
+        graph = make_graph(
             nodes=[(n1, "entry-node", ENTRY), (n2, "node-b", "llm_call")],
             edges=[(n1, n2, "unconditional")],
         )
@@ -94,7 +52,7 @@ class TestGraphValidatorErrors:
         entry_id = uuid.uuid4()
         exit_id = uuid.uuid4()
         orphan_id = uuid.uuid4()
-        graph = _make_graph(
+        graph = make_graph(
             nodes=[
                 (entry_id, "entry", ENTRY),
                 (exit_id, "exit", EXIT),
@@ -117,7 +75,7 @@ class TestGraphValidatorErrors:
         a_id = uuid.uuid4()
         b_id = uuid.uuid4()
         exit_id = uuid.uuid4()
-        graph = _make_graph(
+        graph = make_graph(
             nodes=[
                 (entry_id, "entry", ENTRY),
                 (a_id, "A", "llm_call"),
@@ -144,12 +102,12 @@ class TestGraphValidatorErrors:
         assert b_id in unreachable_ids
 
     def test_detects_cycles(self):
-        """Test 1.5: Validator detects cycle entry→A→B→A."""
+        """Test 1.5: Validator detects cycle entry->A->B->A."""
         entry_id = uuid.uuid4()
         a_id = uuid.uuid4()
         b_id = uuid.uuid4()
         exit_id = uuid.uuid4()
-        graph = _make_graph(
+        graph = make_graph(
             nodes=[
                 (entry_id, "entry", ENTRY),
                 (a_id, "A", "llm_call"),
@@ -178,7 +136,7 @@ class TestGraphValidatorErrors:
     def test_returns_multiple_errors_for_multiple_problems(self):
         """Test 1.9: Validator collects all errors without short-circuiting."""
         orphan_id = uuid.uuid4()
-        graph = _make_graph(
+        graph = make_graph(
             nodes=[
                 (uuid.uuid4(), "no-entry", "llm_call"),
                 (uuid.uuid4(), "no-exit", "llm_call"),
@@ -210,12 +168,12 @@ class TestGraphValidatorValid:
     """Tests for GraphValidator accepting valid graphs."""
 
     def test_accepts_valid_linear_graph(self):
-        """Test 1.6: Valid linear graph entry→A→B→exit passes validation."""
+        """Test 1.6: Valid linear graph entry->A->B->exit passes validation."""
         entry_id = uuid.uuid4()
         a_id = uuid.uuid4()
         b_id = uuid.uuid4()
         exit_id = uuid.uuid4()
-        graph = _make_graph(
+        graph = make_graph(
             nodes=[
                 (entry_id, "entry", ENTRY),
                 (a_id, "A", "llm_call"),
@@ -242,7 +200,7 @@ class TestGraphValidatorValid:
         a_id = uuid.uuid4()
         b_id = uuid.uuid4()
         exit_id = uuid.uuid4()
-        graph = _make_graph(
+        graph = make_graph(
             nodes=[
                 (entry_id, "entry", ENTRY),
                 (a_id, "A", "llm_call"),
@@ -267,7 +225,7 @@ class TestGraphValidatorValid:
     def test_accepts_single_node_entry_exit_graph(self):
         """Test 1.8: Single node with entry_exit type and no edges is valid."""
         node_id = uuid.uuid4()
-        graph = _make_graph(
+        graph = make_graph(
             nodes=[(node_id, "single", ENTRY_EXIT)],
             edges=[],
         )

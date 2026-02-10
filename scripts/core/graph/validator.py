@@ -26,32 +26,55 @@ class GraphValidator:
         if graph is None:
             raise EntityNotFoundError(f"Graph not found: {graph_id}")
 
-        errors: list[ValidationError] = []
         nodes = graph.nodes  # type: ignore[attr-defined]
         edges = graph.edges  # type: ignore[attr-defined]
 
         node_ids = {node.id for node in nodes}
         node_types = {node.id: node.node_type for node in nodes}
 
-        # Check entry node
+        outgoing: dict[UUID, set[UUID]] = defaultdict(set)
+        incoming: dict[UUID, set[UUID]] = defaultdict(set)
+        for edge in edges:
+            outgoing[edge.source_node_id].add(edge.target_node_id)
+            incoming[edge.target_node_id].add(edge.source_node_id)
+
+        errors: list[ValidationError] = []
+        entry_nodes = self._check_entry(node_types, errors)
+        self._check_exit(node_types, errors)
+        self._check_orphans(node_ids, node_types, outgoing, incoming, errors)
+        self._check_reachability(entry_nodes, node_ids, outgoing, errors)
+        self._check_cycles(node_ids, outgoing, errors)
+
+        return ValidationResult(is_valid=len(errors) == 0, errors=errors)
+
+    @staticmethod
+    def _check_entry(
+        node_types: dict[UUID, str],
+        errors: list[ValidationError],
+    ) -> list[UUID]:
+        """Check that at least one entry node exists. Returns entry node IDs."""
         entry_nodes = [
             nid for nid, ntype in node_types.items() if ntype in (ENTRY, ENTRY_EXIT)
         ]
-        has_entry = len(entry_nodes) > 0
-        if not has_entry:
+        if not entry_nodes:
             errors.append(
                 ValidationError(
                     error_type="missing_entry",
                     message="Graph has no entry node",
                 )
             )
+        return entry_nodes
 
-        # Check exit node
+    @staticmethod
+    def _check_exit(
+        node_types: dict[UUID, str],
+        errors: list[ValidationError],
+    ) -> None:
+        """Check that at least one exit node exists."""
         exit_nodes = [
             nid for nid, ntype in node_types.items() if ntype in (EXIT, ENTRY_EXIT)
         ]
-        has_exit = len(exit_nodes) > 0
-        if not has_exit:
+        if not exit_nodes:
             errors.append(
                 ValidationError(
                     error_type="missing_exit",
@@ -59,25 +82,20 @@ class GraphValidator:
                 )
             )
 
-        # Build adjacency map
-        outgoing: dict[UUID, set[UUID]] = defaultdict(set)
-        incoming: dict[UUID, set[UUID]] = defaultdict(set)
-        for edge in edges:
-            outgoing[edge.source_node_id].add(edge.target_node_id)
-            incoming[edge.target_node_id].add(edge.source_node_id)
-
-        # Check orphan nodes (no incoming and no outgoing edges)
-        # Entry nodes are exempt from needing incoming edges
-        # Exit nodes are exempt from needing outgoing edges
-        # entry_exit nodes with no edges are valid (single-node graph)
+    @staticmethod
+    def _check_orphans(
+        node_ids: set[UUID],
+        node_types: dict[UUID, str],
+        outgoing: dict[UUID, set[UUID]],
+        incoming: dict[UUID, set[UUID]],
+        errors: list[ValidationError],
+    ) -> None:
+        """Check for orphan nodes with no incoming or outgoing edges."""
         for nid in node_ids:
-            ntype = node_types[nid]
+            if node_types[nid] == ENTRY_EXIT:
+                continue
             has_outgoing = len(outgoing.get(nid, set())) > 0
             has_incoming = len(incoming.get(nid, set())) > 0
-
-            if ntype == ENTRY_EXIT:
-                continue
-
             if not has_outgoing and not has_incoming:
                 errors.append(
                     ValidationError(
@@ -87,58 +105,69 @@ class GraphValidator:
                     )
                 )
 
-        # Check reachability from entry (only if entry exists)
-        if has_entry:
-            reachable: set[UUID] = set()
-            queue = list(entry_nodes)
-            while queue:
-                current = queue.pop(0)
-                if current in reachable:
-                    continue
-                reachable.add(current)
-                for target in outgoing.get(current, set()):
-                    if target not in reachable:
-                        queue.append(target)
-
-            unreachable = node_ids - reachable
-            if unreachable:
-                errors.append(
-                    ValidationError(
-                        error_type="unreachable_node",
-                        message="Nodes unreachable from entry",
-                        node_ids=list(unreachable),
-                    )
+    @staticmethod
+    def _check_reachability(
+        entry_nodes: list[UUID],
+        node_ids: set[UUID],
+        outgoing: dict[UUID, set[UUID]],
+        errors: list[ValidationError],
+    ) -> None:
+        """Check that all nodes are reachable from entry via BFS."""
+        if not entry_nodes:
+            return
+        reachable: set[UUID] = set()
+        queue = list(entry_nodes)
+        while queue:
+            current = queue.pop(0)
+            if current in reachable:
+                continue
+            reachable.add(current)
+            for target in outgoing.get(current, set()):
+                if target not in reachable:
+                    queue.append(target)
+        unreachable = node_ids - reachable
+        if unreachable:
+            errors.append(
+                ValidationError(
+                    error_type="unreachable_node",
+                    message="Nodes unreachable from entry",
+                    node_ids=list(unreachable),
                 )
+            )
 
-        # Check for cycles (DFS-based)
-        if node_ids:
-            visited: set[UUID] = set()
-            in_stack: set[UUID] = set()
-            cycle_nodes: set[UUID] = set()
+    @staticmethod
+    def _check_cycles(
+        node_ids: set[UUID],
+        outgoing: dict[UUID, set[UUID]],
+        errors: list[ValidationError],
+    ) -> None:
+        """Detect cycles via DFS."""
+        if not node_ids:
+            return
+        visited: set[UUID] = set()
+        in_stack: set[UUID] = set()
+        cycle_nodes: set[UUID] = set()
 
-            def _dfs(node: UUID) -> None:
-                visited.add(node)
-                in_stack.add(node)
-                for neighbour in outgoing.get(node, set()):
-                    if neighbour in in_stack:
-                        cycle_nodes.add(neighbour)
-                        cycle_nodes.add(node)
-                    elif neighbour not in visited:
-                        _dfs(neighbour)
-                in_stack.discard(node)
+        def _dfs(node: UUID) -> None:
+            visited.add(node)
+            in_stack.add(node)
+            for neighbour in outgoing.get(node, set()):
+                if neighbour in in_stack:
+                    cycle_nodes.add(neighbour)
+                    cycle_nodes.add(node)
+                elif neighbour not in visited:
+                    _dfs(neighbour)
+            in_stack.discard(node)
 
-            for nid in node_ids:
-                if nid not in visited:
-                    _dfs(nid)
+        for nid in node_ids:
+            if nid not in visited:
+                _dfs(nid)
 
-            if cycle_nodes:
-                errors.append(
-                    ValidationError(
-                        error_type="cycle_detected",
-                        message="Graph contains a cycle",
-                        node_ids=list(cycle_nodes),
-                    )
+        if cycle_nodes:
+            errors.append(
+                ValidationError(
+                    error_type="cycle_detected",
+                    message="Graph contains a cycle",
+                    node_ids=list(cycle_nodes),
                 )
-
-        is_valid = len(errors) == 0
-        return ValidationResult(is_valid=is_valid, errors=errors)
+            )

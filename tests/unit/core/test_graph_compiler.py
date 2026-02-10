@@ -1,8 +1,6 @@
 """Tests for GraphCompiler — compilation of validated graphs to LangGraph StateGraph."""
 
 import uuid
-from types import SimpleNamespace
-from typing import Any
 
 import pytest
 from scripts.core.graph.compiler import GraphCompiler
@@ -15,72 +13,7 @@ from scripts.core.graph.types import (
 )
 from scripts.storage.exceptions import EntityNotFoundError
 
-
-class StubValidator:
-    """Stub validator that returns a pre-configured result."""
-
-    def __init__(
-        self,
-        result: ValidationResult | None = None,
-        raise_error: Exception | None = None,
-    ) -> None:
-        self._result = result
-        self._raise_error = raise_error
-
-    def validate(self, graph_id: uuid.UUID) -> ValidationResult:
-        if self._raise_error:
-            raise self._raise_error
-        assert self._result is not None
-        return self._result
-
-
-class StubGraphRepository:
-    """Stub repository that returns pre-configured graph data."""
-
-    def __init__(self, graph: Any = None) -> None:
-        self._graph = graph
-
-    def get_by_id(self, id: uuid.UUID, include_deleted: bool = False) -> Any:
-        return self._graph
-
-
-def _make_graph(
-    nodes: list[tuple[uuid.UUID, str, str]],
-    edges: list[tuple[uuid.UUID, uuid.UUID, str, str | None]],
-) -> SimpleNamespace:
-    """Build a stub graph with node and edge objects for testing.
-
-    nodes: list of (id, name, node_type) tuples
-    edges: list of (source_node_id, target_node_id, edge_type, condition) tuples
-    """
-    graph_id = uuid.uuid4()
-
-    node_objects = [
-        SimpleNamespace(
-            id=nid,
-            graph_id=graph_id,
-            name=name,
-            node_type=ntype,
-            configuration={},
-        )
-        for nid, name, ntype in nodes
-    ]
-
-    edge_objects = [
-        SimpleNamespace(
-            id=uuid.uuid4(),
-            graph_id=graph_id,
-            source_node_id=src,
-            target_node_id=tgt,
-            edge_type=etype,
-            condition=cond,
-        )
-        for src, tgt, etype, cond in edges
-    ]
-
-    return SimpleNamespace(
-        id=graph_id, name="test-graph", nodes=node_objects, edges=edge_objects
-    )
+from tests.unit.core.stubs import StubGraphRepository, StubValidator, make_graph
 
 
 class TestGraphCompiler:
@@ -91,7 +24,7 @@ class TestGraphCompiler:
         entry_id = uuid.uuid4()
         a_id = uuid.uuid4()
         exit_id = uuid.uuid4()
-        graph = _make_graph(
+        graph = make_graph(
             nodes=[
                 (entry_id, "entry", ENTRY),
                 (a_id, "A", "llm_call"),
@@ -119,7 +52,7 @@ class TestGraphCompiler:
         c_id = uuid.uuid4()
         exit_id = uuid.uuid4()
 
-        graph = _make_graph(
+        graph = make_graph(
             nodes=[
                 (entry_id, "entry", ENTRY),
                 (a_id, "A", "llm_call"),
