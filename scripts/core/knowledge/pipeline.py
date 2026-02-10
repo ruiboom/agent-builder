@@ -1,9 +1,11 @@
 """Knowledge pipeline — document ingestion with chunking and embedding."""
 
+from pathlib import Path
 from uuid import UUID
 
-from scripts.core.knowledge.chunking import ChunkingConfig
+from scripts.core.knowledge.chunking import ChunkingConfig, split_text
 from scripts.core.knowledge.embedding import EmbeddingProvider
+from scripts.storage.exceptions import EntityNotFoundError
 from scripts.storage.repositories.document import DocumentRepository
 from scripts.storage.repositories.knowledge import KnowledgeRepository
 
@@ -25,4 +27,35 @@ class KnowledgePipeline:
 
     def ingest(self, document_id: UUID) -> None:
         """Ingest a document — read, chunk, embed, and store."""
-        raise NotImplementedError
+        document = self._document_repo.get_by_id(document_id)
+        if document is None:
+            raise EntityNotFoundError(f"Document not found: {document_id}")
+
+        self._document_repo.update(document_id, status="processing")
+
+        try:
+            content = Path(document.source).read_text()  # type: ignore[attr-defined]
+
+            if not content:
+                self._document_repo.update(document_id, status="failed")
+                raise ValueError("Document content is empty")
+
+            chunk_texts = split_text(content, self._config)
+            embeddings = self._embedding_provider.embed(chunk_texts)
+
+            chunks = [
+                {
+                    "document_id": document_id,
+                    "content": text,
+                    "embedding": embedding,
+                    "chunk_index": idx,
+                }
+                for idx, (text, embedding) in enumerate(zip(chunk_texts, embeddings))
+            ]
+
+            self._knowledge_repo.bulk_create_chunks(chunks)
+            self._document_repo.update(document_id, status="ready")
+
+        except Exception:
+            self._document_repo.update(document_id, status="failed")
+            raise

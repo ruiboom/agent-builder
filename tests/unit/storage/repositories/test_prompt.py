@@ -48,7 +48,7 @@ class TestPromptRepositoryListVersions:
     """Tests for PromptRepository.list_versions method."""
 
     def test_list_versions_returns_all_ordered_by_version(self, db_session):
-        """Test 9.1: list_versions returns all versions (active + inactive) ordered by version."""
+        """Test 9.1: list_versions returns all versions ordered."""
         agent_repo = AgentRepository(db_session)
         prompt_repo = PromptRepository(db_session)
 

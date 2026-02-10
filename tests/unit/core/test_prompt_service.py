@@ -3,7 +3,6 @@
 import uuid
 
 import pytest
-
 from scripts.core.prompt.service import PromptService
 from scripts.storage.exceptions import EntityNotFoundError
 from scripts.storage.repositories.agent import AgentRepository
@@ -189,9 +188,7 @@ class TestPromptServiceRendering:
         agent = agent_repo.create(name="static-agent", status="draft")
         service = PromptService(prompt_repo)
 
-        prompt = service.create_version(
-            agent.id, "static", "Static prompt", []
-        )
+        prompt = service.create_version(agent.id, "static", "Static prompt", [])
 
         result = service.render(prompt.id, {})
 
@@ -206,9 +203,7 @@ class TestPromptServiceRendering:
         agent = agent_repo.create(name="syntax-agent", status="draft")
         service = PromptService(prompt_repo)
 
-        prompt = service.create_version(
-            agent.id, "broken", "Hello {{ name", ["name"]
-        )
+        prompt = service.create_version(agent.id, "broken", "Hello {{ name", ["name"])
 
         with pytest.raises(TemplateSyntaxError):
             service.render(prompt.id, {"name": "Alice"})

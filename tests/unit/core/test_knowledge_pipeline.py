@@ -1,23 +1,18 @@
 """Tests for KnowledgePipeline — document ingestion with chunking and embedding."""
 
 import uuid
-from pathlib import Path
 from typing import Any
 
 import pytest
-
 from scripts.core.knowledge.chunking import ChunkingConfig
 from scripts.core.knowledge.pipeline import KnowledgePipeline
-from scripts.models.knowledge import Document
 from scripts.storage.exceptions import EntityNotFoundError
 
 
 class StubDocument:
     """Minimal Document-like object for testing."""
 
-    def __init__(
-        self, id: uuid.UUID, source: str, status: str = "pending"
-    ) -> None:
+    def __init__(self, id: uuid.UUID, source: str, status: str = "pending") -> None:
         self.id = id
         self.source = source
         self.status = status
@@ -107,7 +102,9 @@ class TestKnowledgePipeline:
         pipeline = KnowledgePipeline(doc_repo, kb_repo, provider, config)  # type: ignore[arg-type]
         pipeline.ingest(doc_id)
 
-        statuses = [call.get("status") for call in doc_repo.update_calls if "status" in call]
+        statuses = [
+            call.get("status") for call in doc_repo.update_calls if "status" in call
+        ]
         assert "processing" in statuses
         assert "ready" in statuses
         # processing should come before ready
@@ -133,7 +130,7 @@ class TestKnowledgePipeline:
         assert doc.status == "failed"
 
     def test_rejects_document_with_empty_file_content(self, tmp_path):
-        """Test 3.4: Pipeline sets status to failed and raises error for empty content."""
+        """Test 3.4: Pipeline sets status to failed for empty content."""
         doc_id = uuid.uuid4()
         filepath = tmp_path / "empty.txt"
         filepath.write_text("")
@@ -199,7 +196,7 @@ class TestKnowledgePipeline:
         assert indices == [0, 1, 2]
 
     def test_chunks_overlap_correctly(self, tmp_path):
-        """Test 3.8: Second chunk starts at chunk_size - overlap characters into text."""
+        """Test 3.8: Second chunk starts at chunk_size - overlap."""
         doc_id = uuid.uuid4()
         filepath = tmp_path / "doc.txt"
         text = "".join(str(i % 10) for i in range(500))

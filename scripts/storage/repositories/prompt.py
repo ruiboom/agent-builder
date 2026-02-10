@@ -23,5 +23,12 @@ class PromptRepository(BaseRepository):
         return list(self.session.execute(stmt).scalars().all())
 
     def list_versions(self, agent_id: uuid.UUID, name: str) -> list[Prompt]:
-        """Return all versions (active and inactive) for agent+name, ordered by version."""
-        raise NotImplementedError
+        """Return all versions for agent+name, ordered by version."""
+        stmt = (
+            select(Prompt)
+            .where(Prompt.agent_id == agent_id)
+            .where(Prompt.name == name)
+            .where(Prompt.deleted_at.is_(None))
+            .order_by(Prompt.version)
+        )
+        return list(self.session.execute(stmt).scalars().all())

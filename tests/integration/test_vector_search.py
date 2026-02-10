@@ -1,9 +1,7 @@
-"""Integration tests for VectorSearch — cosine similarity queries with real PostgreSQL."""
-
-import uuid
+"""Integration tests for VectorSearch — cosine similarity queries."""
 
 from scripts.core.knowledge.search import VectorSearch
-from scripts.models.knowledge import Document, DocumentChunk, KnowledgeBase
+from scripts.models.knowledge import DocumentChunk
 
 
 class TestVectorSearch:

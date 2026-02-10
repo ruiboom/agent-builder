@@ -1,7 +1,6 @@
 """Tests for SentenceTransformerProvider — embedding generation."""
 
 import pytest
-
 from scripts.core.knowledge.embedding import SentenceTransformerProvider
 
 
@@ -9,7 +8,7 @@ class TestSentenceTransformerProvider:
     """Tests for SentenceTransformerProvider.embed method."""
 
     def test_embed_returns_vectors_of_dimension_768(self):
-        """Test 4.1: Embedding a single text returns a list with one vector of length 768."""
+        """Test 4.1: Embedding one text returns one 768-dim vector."""
         provider = SentenceTransformerProvider()
 
         result = provider.embed(["hello world"])

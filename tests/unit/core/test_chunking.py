@@ -1,7 +1,6 @@
 """Tests for ChunkingConfig and split_text — pure function text splitting."""
 
 import pytest
-
 from scripts.core.knowledge.chunking import ChunkingConfig, split_text
 
 
@@ -9,7 +8,7 @@ class TestSplitText:
     """Tests for the split_text function."""
 
     def test_splits_text_into_chunks_of_configured_size(self):
-        """Test 7.1: 500 chars with chunk_size=200, overlap=0 produces 3 chunks (200, 200, 100)."""
+        """Test 7.1: 500 chars, chunk_size=200, overlap=0 → 3 chunks."""
         config = ChunkingConfig(chunk_size=200, chunk_overlap=0)
         text = "a" * 500
 
@@ -42,7 +41,7 @@ class TestSplitText:
         assert chunks[0] == text
 
     def test_handles_text_exactly_at_chunk_boundary(self):
-        """Test 7.4: 400 chars with chunk_size=200, overlap=0 produces 2 chunks of 200."""
+        """Test 7.4: 400 chars, chunk_size=200, overlap=0 → 2 chunks."""
         config = ChunkingConfig(chunk_size=200, chunk_overlap=0)
         text = "c" * 400
 
@@ -63,5 +62,7 @@ class TestChunkingConfigValidation:
 
     def test_rejects_overlap_equal_to_chunk_size(self):
         """Test 7.6: overlap >= chunk_size raises ValueError."""
-        with pytest.raises(ValueError, match="chunk_overlap must be less than chunk_size"):
+        with pytest.raises(
+            ValueError, match="chunk_overlap must be less than chunk_size"
+        ):
             ChunkingConfig(chunk_size=200, chunk_overlap=200)

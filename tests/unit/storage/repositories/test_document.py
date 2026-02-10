@@ -2,9 +2,7 @@
 
 import uuid
 
-from scripts.storage.repositories.agent import AgentRepository
 from scripts.storage.repositories.document import DocumentRepository
-from scripts.storage.repositories.knowledge import KnowledgeRepository
 
 
 class TestDocumentRepository:
