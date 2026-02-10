@@ -1,10 +1,24 @@
+import os
+import sys
 from logging.config import fileConfig
+from pathlib import Path
 
 from alembic import context
-from scripts.models import Base
 from sqlalchemy import engine_from_config, pool
 
+# Ensure project root is on sys.path so 'scripts' can be imported
+project_root = str(Path(__file__).resolve().parents[3])
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+
+from scripts.models import Base  # noqa: E402
+
 config = context.config
+
+# Allow DATABASE_URL env var to override alembic.ini
+database_url = os.environ.get("DATABASE_URL")
+if database_url:
+    config.set_main_option("sqlalchemy.url", database_url)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

@@ -11,4 +11,7 @@ class KnowledgeRepository(BaseRepository):
 
     def bulk_create_chunks(self, chunks: list[dict[str, Any]]) -> list[DocumentChunk]:
         """Bulk create DocumentChunks."""
-        raise NotImplementedError
+        entities = [DocumentChunk(**data) for data in chunks]
+        self.session.add_all(entities)
+        self.session.flush()
+        return entities

@@ -4,7 +4,7 @@ from scripts.storage.database import get_engine, get_session_factory
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-TEST_DATABASE_URL = "postgresql://localhost:5432/ruiboom_test"
+from tests.conftest import TEST_DATABASE_URL
 
 
 class TestGetEngine:

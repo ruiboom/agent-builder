@@ -1,6 +1,6 @@
 # Layer 1: Foundation Design Document
 
-**Status**: Draft
+**Status**: ✅ Completed
 
 ---
 
@@ -552,4 +552,26 @@ All resolved during planning.
 - [ ] Open questions resolved or assigned
 
 **Approved by:**
-**Next step:** Create planning document using `write-plan.md` skill
+
+---
+
+## Implementation Notes
+
+### Deviations from Design
+
+- **No deviations.** The implementation followed the design exactly as specified. All 12 entities, both mixins, the repository pattern, and Alembic migrations were delivered as designed.
+
+### Patterns Established
+
+- **Repository pattern with session injection:** All repository classes accept a SQLAlchemy ``Session`` via constructor. This enables test isolation through transaction rollback without mocking.
+- **Domain exception translation:** Repositories catch raw ``IntegrityError`` from PostgreSQL and raise domain-specific exceptions (``DuplicateEntityError``, ``ForeignKeyViolationError``) for cleaner error handling in consuming layers.
+- **Transaction rollback test isolation:** Each test runs inside a nested transaction that rolls back after the test, providing full database isolation without recreating the schema.
+- **pgvector integration:** The ``DocumentChunk.embedding`` column uses ``Vector(768)`` from the pgvector SQLAlchemy extension. The pgvector package has no ``py.typed`` marker, so imports use ``# type: ignore[import-untyped]``.
+
+### Known Limitations
+
+- PytestCollectionWarning for ``TestCase``, ``TestRun``, ``TestResult``, ``TestSet`` model class names — benign, caused by pytest's collection heuristics matching class name prefixes.
+- SAWarning for FK violation tests — the transaction gets deassociated from the connection when IntegrityError is raised, which is expected behaviour.
+- No connection pooling tuning — SQLAlchemy defaults suffice for the current single-user, no-HTTP scope.
+
+**Next step:** Layer 2 brainstorming

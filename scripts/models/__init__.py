@@ -1,3 +1,5 @@
+"""Domain model package — re-exports all SQLAlchemy ORM entities."""
+
 from scripts.models.agent import Agent
 from scripts.models.base import Base, SoftDeleteMixin, TimestampMixin
 from scripts.models.graph import Edge, Graph, Node

@@ -1,7 +1,7 @@
 # Layer 2: Agent Execution Test Specification
 
 **Planning doc**: `/planning/layer2-agent-execution-plan.md`
-**Status**: Draft
+**Status**: Approved
 
 ---
 
@@ -15,7 +15,7 @@ Before requesting human approval, verify:
 - [x] **Coverage scope**: Happy paths, error paths, and boundary conditions covered for each module
 - [x] **Rules alignment**: All assertions test real behaviour, no placeholders, no test-only production methods
 
-**Approved by**:
+**Approved by**: User
 
 ### Progress Gate
 

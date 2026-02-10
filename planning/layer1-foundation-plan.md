@@ -1,15 +1,21 @@
 # Layer 1: Foundation Planning Document
 
 **Design doc**: `/planning/layer1-foundation-design.md`
-**Status**: Approved
+**Status**: ✅ Completed
 
 ---
 
 ## Progress
 
-- Planning in progress — test strategy approved
+- ✅ All 12 SQLAlchemy ORM models implemented with relationships and constraints
+- ✅ TimestampMixin and SoftDeleteMixin applied to all entities
+- ✅ UUID primary keys on all entities
+- ✅ PostgreSQL database with pgvector extension, Alembic migrations
+- ✅ Repository pattern with CRUD, soft-delete filtering, and domain exceptions
+- ✅ 58 tests passing, coverage thresholds met
+- ✅ ruff, mypy, black all clean
 
-**Current focus**: Writing plan sections
+**Implementation complete.**
 
 ---
 

@@ -1,10 +1,14 @@
 """Tests for Alembic migration upgrade and downgrade."""
 
+import os
 import subprocess
+from pathlib import Path
 
 from sqlalchemy import create_engine, inspect, text
 
-TEST_DATABASE_URL = "postgresql://localhost:5432/ruiboom_test"
+from tests.conftest import TEST_DATABASE_URL
+
+PROJECT_ROOT = str(Path(__file__).resolve().parents[2])
 
 EXPECTED_TABLES = {
     "agents",
@@ -22,6 +26,18 @@ EXPECTED_TABLES = {
 }
 
 
+def _run_alembic(*args: str) -> subprocess.CompletedProcess[str]:
+    """Run alembic command with DATABASE_URL pointing to test database."""
+    env = {**os.environ, "DATABASE_URL": TEST_DATABASE_URL}
+    return subprocess.run(
+        ["alembic", *args],
+        capture_output=True,
+        text=True,
+        cwd=PROJECT_ROOT,
+        env=env,
+    )
+
+
 class TestAlembicMigrations:
     """Tests for Alembic upgrade and downgrade operations."""
 
@@ -36,11 +52,7 @@ class TestAlembicMigrations:
             conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
             conn.commit()
 
-        result = subprocess.run(
-            ["alembic", "upgrade", "head"],
-            capture_output=True,
-            text=True,
-        )
+        result = _run_alembic("upgrade", "head")
         assert result.returncode == 0, f"Alembic upgrade failed: {result.stderr}"
 
         inspector = inspect(engine)
@@ -62,17 +74,9 @@ class TestAlembicMigrations:
             conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
             conn.commit()
 
-        subprocess.run(
-            ["alembic", "upgrade", "head"],
-            capture_output=True,
-            text=True,
-        )
+        _run_alembic("upgrade", "head")
 
-        result = subprocess.run(
-            ["alembic", "downgrade", "base"],
-            capture_output=True,
-            text=True,
-        )
+        result = _run_alembic("downgrade", "base")
         assert result.returncode == 0, f"Alembic downgrade failed: {result.stderr}"
 
         inspector = inspect(engine)

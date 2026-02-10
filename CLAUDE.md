@@ -4,7 +4,7 @@
 
 An agent builder application built on LangGraph. Enables users to design, build, test and iterate on conversational AI agents through a visual interface and structured tooling.
 
-**Status:** Pre-code. Infrastructure planning phase.
+**Status:** Layer 1 (Foundation) complete. Data models, repositories, and migrations delivered.
 
 ---
 
@@ -33,12 +33,17 @@ An agent builder application built on LangGraph. Enables users to design, build,
 - **Formatting:** black
 - **Development Process:** TDD via agentic-framework skills
 
+### Decided (Layer 1)
+
+- **Database:** PostgreSQL 17 + pgvector (768-dimension embeddings)
+- **ORM:** SQLAlchemy 2.0+ with Alembic migrations
+- **Dependencies:** uv (pyproject.toml as single source of truth)
+- **Sync/Async:** Synchronous in Layer 1 (repository pattern contains async retrofit surface)
+
 ### To Decide (During Brainstorming)
 
 - **Web Framework:** FastAPI vs Django vs Litestar
 - **Frontend:** React vs Svelte vs server-rendered (HTMX/Jinja)
-- **Database:** PostgreSQL vs SQLite (development) — likely PostgreSQL for vector support (pgvector)
-- **Vector Store:** pgvector vs ChromaDB vs Qdrant vs Pinecone
 - **LLM Provider Abstraction:** LiteLLM vs direct provider SDKs vs LangChain models
 - **State Persistence:** LangGraph checkpointer (SQLite/PostgreSQL) vs custom
 - **Task Queue:** Celery vs Dramatiq vs arq (for async test runs)
@@ -92,11 +97,11 @@ Human approval gates (marked with a stop) exist between every phase. No phase ma
 
 This is a large project. We will plan it in layers:
 
-### Layer 1: Foundation (plan first)
+### Layer 1: Foundation ✅
 1. **Repository setup** — project structure, dependencies, configuration
-2. **Core data models** — agents, graphs, prompts, knowledge bases, test sets, test runs
-3. **Database and storage layer** — schema, migrations, repository pattern
-4. **LangGraph integration** — graph builder, state management, execution engine
+2. **Core data models** — 12 entities as SQLAlchemy ORM models with relationships and constraints
+3. **Database and storage layer** — PostgreSQL schema with Alembic migrations, repository pattern with CRUD
+4. **LangGraph integration** — deferred to Layer 2 (graph builder, state management, execution engine)
 
 ### Layer 2: Agent Execution
 5. **Graph Designer backend** — CRUD for graph definitions, validation, compilation to LangGraph
@@ -128,12 +133,34 @@ Each layer gets its own brainstorming session. Each module within a layer gets a
 
 ---
 
+## Environment Setup
+
+Requires PostgreSQL 17+ with pgvector extension installed.
+
+```bash
+# Set DATABASE_URL environment variable
+export DATABASE_URL=postgresql://localhost:5432/ruiboom
+
+# Install dependencies
+uv sync
+
+# Run migrations
+uv run alembic upgrade head
+
+# Run tests (requires test database: ruiboom_test)
+uv run pytest
+
+# Run with coverage
+uv run pytest --cov --cov-report=term-missing
+```
+
+---
+
 ## Current Phase
 
-**Next step:** Brainstorm Layer 1 — Foundation. This covers:
-- Repository initialisation and dependency management
-- Core domain model design
-- Database technology selection
-- LangGraph integration pattern
+**Layer 1 complete.** Next step: Brainstorm Layer 2 — Agent Execution. This covers:
+- Graph Designer backend (CRUD, validation, compilation to LangGraph)
+- Knowledge Base pipeline (ingestion, chunking, embedding, retrieval)
+- Prompt management (CRUD, versioning, variable resolution)
 
 Use trigger: `brainstorm` to begin.
