@@ -51,12 +51,16 @@ def get_upload_dir() -> Path:
 
 
 def get_session() -> Generator[Session, None, None]:
-    """Yield a SQLAlchemy session, closing it after the request."""
+    """Yield a SQLAlchemy session, committing on success or rolling back on error."""
     engine = get_engine()
     factory = get_session_factory(engine)
     session = factory()
     try:
         yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
     finally:
         session.close()
 

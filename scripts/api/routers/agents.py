@@ -23,7 +23,7 @@ def create_agent(
     repo: Any = Depends(get_agent_repo),
 ) -> Any:
     """Create a new agent."""
-    return repo.create(name=body.name, description=body.description)
+    return repo.create(name=body.name, description=body.description, status="draft")
 
 
 @router.get("", response_model=AgentListResponse)
