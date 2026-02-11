@@ -38,8 +38,10 @@ class StubValidator:
 
 def make_graph(
     nodes: list[tuple[uuid.UUID, str, str]],
-    edges: list[tuple[uuid.UUID, uuid.UUID, str]]
-    | list[tuple[uuid.UUID, uuid.UUID, str, str | None]],
+    edges: (
+        list[tuple[uuid.UUID, uuid.UUID, str]]
+        | list[tuple[uuid.UUID, uuid.UUID, str, str | None]]
+    ),
 ) -> SimpleNamespace:
     """Build a stub graph with node and edge objects for testing.
 

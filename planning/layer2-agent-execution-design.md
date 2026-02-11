@@ -1,6 +1,6 @@
 # Layer 2: Agent Execution Design Document
 
-**Status**: Approved (with planning revisions)
+**Status**: ✅ Completed
 
 ---
 
@@ -507,3 +507,32 @@ Design validation against the codebase revealed these gaps, addressed during pla
 4. **`Node.node_type` is a free-form string.** The validator defines recognised types ("entry", "exit", "llm_call", etc.) in application constants. Database schema unchanged.
 
 5. **`scripts/core/` directory does not exist.** Created during Layer 2 delivery with `__init__.py` files for each service module.
+
+---
+
+## 10. Implementation Notes
+
+Layer 2 delivered all planned services with minimal deviations. 112 tests pass (56 Layer 2 + 56 Layer 1). Coverage exceeds 90%.
+
+### Deviations from Design
+
+1. **GraphCompiler conditional detection:** Uses `edge.edge_type == "conditional"` to identify conditional edges, then reads `edge.condition` for the routing key. The design described condition-based routing but did not specify the detection mechanism.
+
+2. **PromptRepository bonus method:** `list_active(agent_id, name)` added alongside the planned `list_versions()`. Useful for targeted active-version lookup during activation logic.
+
+3. **KnowledgePipeline file reading:** Uses `Path.read_text()` rather than a custom file handler. Simpler and sufficient for the single-user scope.
+
+### Patterns Established
+
+- **Constructor injection:** All services accept repository and provider dependencies via `__init__`.
+- **Domain exceptions:** Services raise `EntityNotFoundError` and `GraphNotValidatedError`, not ORM exceptions.
+- **Stateless services:** No instance-level caching or mutable state.
+- **Batch operations:** Embedding and chunk storage use single-call batch APIs.
+- **Static validation methods:** `GraphValidator` separates each structural check into a static method.
+- **Closure-based placeholders:** `GraphCompiler` generates LangGraph node functions via closures.
+
+### Limitations
+
+- No pgvector index on `DocumentChunk.embedding` — sequential scan acceptable at current scale.
+- No Jinja2 sandboxing — trusted single-user scope.
+- Graph compilation produces structural skeletons only — no executable node logic.

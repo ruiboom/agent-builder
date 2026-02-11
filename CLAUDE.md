@@ -4,7 +4,7 @@
 
 An agent builder application built on LangGraph. Enables users to design, build, test and iterate on conversational AI agents through a visual interface and structured tooling.
 
-**Status:** Layer 1 (Foundation) complete. Data models, repositories, and migrations delivered.
+**Status:** Layer 4a (API + Real Execution Core) complete. FastAPI API, LLM provider, real node execution, and GraphAgent delivered.
 
 ---
 
@@ -33,42 +33,69 @@ An agent builder application built on LangGraph. Enables users to design, build,
 - **Formatting:** black
 - **Development Process:** TDD via agentic-framework skills
 
-### Decided (Layer 1)
+### Decided (Layer 1–3)
 
 - **Database:** PostgreSQL 17 + pgvector (768-dimension embeddings)
 - **ORM:** SQLAlchemy 2.0+ with Alembic migrations
 - **Dependencies:** uv (pyproject.toml as single source of truth)
-- **Sync/Async:** Synchronous in Layer 1 (repository pattern contains async retrofit surface)
+- **Sync/Async:** Synchronous (repository pattern contains async retrofit surface)
+- **Embedding:** sentence-transformers (`all-mpnet-base-v2`, 768-dim, local)
+- **Templating:** Jinja2 for prompt variable interpolation and test case generation
+- **Graph Compilation:** LangGraph StateGraph (structural skeletons in Layer 2)
+- **Agent Abstraction:** Protocol-based `ConversationAgent` (send/reset interface)
+- **Evaluator Pattern:** Protocol-based `Evaluator` with pluggable implementations
+- **Regression Detection:** Threshold-based score diff comparison (default 0.1)
 
-### To Decide (During Brainstorming)
+### Decided (Layer 4)
 
-- **Web Framework:** FastAPI vs Django vs Litestar
-- **Frontend:** React vs Svelte vs server-rendered (HTMX/Jinja)
-- **LLM Provider Abstraction:** LiteLLM vs direct provider SDKs vs LangChain models
-- **State Persistence:** LangGraph checkpointer (SQLite/PostgreSQL) vs custom
-- **Task Queue:** Celery vs Dramatiq vs arq (for async test runs)
-- **Observability:** LangSmith vs Langfuse vs custom tracing
-- **Authentication:** Simple auth vs OAuth (scope-dependent)
+- **Web Framework:** FastAPI (async-first, Pydantic integration, OpenAPI docs)
+- **Frontend:** React with Vite (React Flow for graph editor)
+- **LLM Provider Abstraction:** LiteLLM behind `LLMProvider` protocol
+- **State Persistence:** LangGraph MemorySaver (chat) + PostgresSaver (test runs)
+- **Deployment:** Local developer tool (single user, no auth)
+- **Task Queue:** Not needed (local tool — synchronous execution sufficient)
+- **Observability:** Structured logging + stored transcripts (no external services)
+- **Authentication:** None (local-only scope)
 
 ---
 
-## Project Structure (Planned)
+## Project Structure
 
 ```
 scripts/                  # All production code
-  api/                    # HTTP layer — routes, middleware, serialisation
-  core/                   # Domain logic — graph execution, evaluation engine
-  models/                 # Data models and database entities
-  services/               # Business logic — orchestration between core and storage
-  storage/                # Database access, vector store, file storage
-  ui/                     # Frontend assets (if server-rendered) or API client
+  core/                   # Domain logic — services consuming repositories
+    agent/                # GraphAgent, NodeExecutor, LLMProvider (LiteLLM)
+    graph/                # GraphValidator, GraphCompiler, domain types
+    knowledge/            # KnowledgePipeline, VectorSearch, EmbeddingProvider, chunking
+    prompt/               # PromptService (versioning, rendering)
+    testing/              # TestRunner, evaluators, TestSetGenerator, RunComparator
+  models/                 # SQLAlchemy ORM models (12 entities)
+  storage/                # Database access — repositories, session management
+    repositories/         # BaseRepository subclasses per domain + DocumentRepository
+  api/                    # HTTP layer — routes, dependencies, serialisation
+    routers/              # FastAPI routers (agents, graphs, nodes, edges, knowledge, prompts, execution)
+    schemas/              # Pydantic request/response models per domain
+    dependencies.py       # Dependency injection (session, repos, services, factories)
+    exceptions.py         # Exception-to-HTTP-status mapping
+    main.py               # create_app() factory
+  ui/                     # Frontend assets (Layer 4c)
 tests/                    # All test code — mirrors scripts/ structure
   unit/
-  integration/
-  e2e/
-planning/                 # Design docs, plans, test manifests (agentic-framework output)
-agentic-framework/        # Development skills and rules (DO NOT MODIFY)
+    core/                 # Service unit tests (stubs/mocks)
+    models/               # ORM model tests
+    storage/              # Repository tests
+  integration/            # Tests requiring real PostgreSQL (vector search, migrations)
+planning/                 # Design docs, plans, test manifests
 ```
+
+### Service Layer Pattern (Layers 2–3)
+
+Services in `scripts/core/` follow these rules:
+- Constructor accepts repository instances and providers (dependency injection)
+- All data access through repository methods — no direct session usage (except `VectorSearch`)
+- Services raise domain exceptions (`EntityNotFoundError`, `GraphNotValidatedError`)
+- Services are stateless — no instance-level caching
+- Protocol-based abstractions for extensibility (`ConversationAgent`, `Evaluator`)
 
 ---
 
@@ -103,20 +130,41 @@ This is a large project. We will plan it in layers:
 3. **Database and storage layer** — PostgreSQL schema with Alembic migrations, repository pattern with CRUD
 4. **LangGraph integration** — deferred to Layer 2 (graph builder, state management, execution engine)
 
-### Layer 2: Agent Execution
-5. **Graph Designer backend** — CRUD for graph definitions, validation, compilation to LangGraph
-6. **Knowledge Base pipeline** — document ingestion, chunking, embedding, retrieval
-7. **Prompt management** — CRUD, versioning, variable resolution
+### Layer 2: Agent Execution ✅
+5. **Graph validation and compilation** — GraphValidator (structural checks), GraphCompiler (LangGraph StateGraph)
+6. **Knowledge pipeline** — document ingestion, chunking, embedding via sentence-transformers, pgvector similarity search
+7. **Prompt management** — version management (create, activate, rollback), Jinja2 template rendering
 
-### Layer 3: Testing Infrastructure
-8. **Manual Test UI** — chat interface, state inspector, message history
-9. **Test Set Generator** — scenario templates, persona system, conversation synthesis
-10. **Test Framework** — runner, evaluators, scoring, comparison, regression tracking
+### Layer 3: Testing Infrastructure ✅
+8. **Test Runner** — multi-turn conversation execution, status lifecycle, per-case scoring
+9. **Evaluators** — ExactMatchEvaluator, ContainsEvaluator, SemanticSimilarityEvaluator
+10. **Test Set Generator** — Jinja2 templates, persona system, conversation synthesis
+11. **Run Comparison** — per-case score diffs, threshold-based regression detection
 
 ### Layer 4: Integration and Polish
-11. **End-to-end flows** — designer to execution to evaluation
-12. **Observability** — tracing, logging, metrics
-13. **API and auth** — if exposing beyond local use
+**Layer 4a: API + Real Execution Core ✅**
+12. **FastAPI setup** — app scaffold, dependency injection, exception handlers
+13. **Agent/Graph API** — CRUD endpoints for agents and graphs
+14. **LLM provider integration** — LiteLLM wrapper behind `LLMProvider` protocol
+15. **Real node execution** — replace placeholders with LLM calls, wire knowledge retrieval
+16. **Knowledge/Prompt API** — endpoints for document ingestion, prompt management
+
+**Layer 4b: Testing API + Manual Chat**
+17. **Testing API** — endpoints for test sets, runs, results, comparisons
+18. **Manual chat endpoint** — WebSocket or SSE for real-time agent conversation
+19. **State persistence** — MemorySaver for chat, PostgresSaver for test runs
+
+**Layer 4c: React Frontend**
+20. **React scaffold** — Vite setup, routing, API client
+21. **Agent management UI** — list, create, edit agents
+22. **Graph editor** — React Flow integration
+23. **Test dashboard** — run tests, view results, compare runs
+24. **Chat interface** — manual agent testing
+
+**Layer 4d: Polish**
+25. **Structured logging** — consistent logging across services
+26. **Error handling polish** — edge cases, validation messages
+27. **Developer experience** — setup scripts, documentation
 
 Each layer gets its own brainstorming session. Each module within a layer gets a design doc, plan and test manifest before any code is written.
 
@@ -158,9 +206,12 @@ uv run pytest --cov --cov-report=term-missing
 
 ## Current Phase
 
-**Layer 1 complete.** Next step: Brainstorm Layer 2 — Agent Execution. This covers:
-- Graph Designer backend (CRUD, validation, compilation to LangGraph)
-- Knowledge Base pipeline (ingestion, chunking, embedding, retrieval)
-- Prompt management (CRUD, versioning, variable resolution)
+**Layer 4a complete.** Next step: Brainstorm Layer 4b — Testing API + Manual Chat.
 
-Use trigger: `brainstorm` to begin.
+Sub-layers:
+- **4a:** FastAPI setup, Agent/Graph/Knowledge/Prompt APIs, LLM provider, real node execution — **complete** (232 tests)
+- **4b:** Testing API, manual chat (WebSocket/SSE), state persistence
+- **4c:** React frontend (Vite, React Flow, agent UI, test dashboard, chat)
+- **4d:** Structured logging, error handling polish, developer experience
+
+Use trigger: `brainstorm` to begin Layer 4b.

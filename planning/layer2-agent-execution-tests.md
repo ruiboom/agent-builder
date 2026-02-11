@@ -1,7 +1,7 @@
 # Layer 2: Agent Execution Test Specification
 
 **Planning doc**: `/planning/layer2-agent-execution-plan.md`
-**Status**: Approved
+**Status**: ✅ Completed
 
 ---
 
@@ -1110,60 +1110,60 @@ This iteration targets the following modules from the planning document:
 
 | Behaviour | Scenarios | Complexity | Status |
 |-----------|-----------|------------|--------|
-| B1 | T1.1 | 1 Low | Covered |
-| B2 | T1.2 | 1 Low | Covered |
-| B3 | T1.3 | 1 Medium | Covered |
-| B4 | T1.4 | 1 Medium | Covered |
-| B5 | T1.5 | 1 Medium | Covered |
-| B6 | T1.6 | 1 Low | Covered |
-| B7 | T1.7 | 1 Low | Covered |
-| B8 | T1.8 | 1 Low | Covered |
-| B9 | T1.9 | 1 Medium | Covered |
-| B10 | T1.10 | 1 Low | Covered |
-| B11 | T2.1 | 1 Medium | Covered |
-| B12 | T2.2 | 1 High | Covered |
-| B13 | T2.3 | 1 Low | Covered |
-| B14 | T2.4 | 1 Low | Covered |
-| B15 | T3.1 | 1 Medium | Covered |
-| B16 | T3.2 | 1 Medium | Covered |
-| B17 | T3.3 | 1 Medium | Covered |
-| B18 | T3.4 | 1 Low | Covered |
-| B19 | T3.5 | 1 Low | Covered |
-| B20 | T3.6 | 1 Low | Covered |
-| B21 | T3.7 | 1 Low | Covered |
-| B22 | T3.8 | 1 Medium | Covered |
-| B23 | T4.1 | 1 Medium | Covered |
-| B24 | T4.2 | 1 Medium | Covered |
-| B25 | T4.3 | 1 Low | Covered |
-| B26 | T5.1 | 1 High | Covered |
-| B27 | T5.2 | 1 High | Covered |
-| B28 | T5.3 | 1 Medium | Covered |
-| B29 | T5.4 | 1 Medium | Covered |
-| B30 | T5.5 | 1 Medium | Covered |
-| B31 | T6.1 | 1 Medium | Covered |
-| B32 | T6.2 | 1 Low | Covered |
-| B33 | T6.3 | 1 Medium | Covered |
-| B34 | T6.4 | 1 Low | Covered |
-| B35 | T6.5 | 1 Medium | Covered |
-| B36 | T6.6 | 1 Low | Covered |
-| B37 | T6.7 | 1 Low | Covered |
-| B38 | T6.8 | 1 Low | Covered |
-| B39 | T6.9 | 1 Low | Covered |
-| B40 | T6.10 | 1 Low | Covered |
-| B41 | T6.11 | 1 Low | Covered |
-| B42 | T6.12 | 1 Low | Covered |
-| B43 | T6.13 | 1 Low | Covered |
-| B44 | T7.1 | 1 Low | Covered |
-| B45 | T7.2 | 1 Low | Covered |
-| B46 | T7.3 | 1 Low | Covered |
-| B47 | T7.4 | 1 Low | Covered |
-| B48 | T7.5 | 1 Low | Covered |
-| B49 | T7.6 | 1 Low | Covered |
-| B50 | T8.1 | 1 Medium | Covered |
-| B51 | T8.2 | 1 Low | Covered |
-| B52 | T8.3 | 1 Low | Covered |
-| B53 | T8.4 | 1 Low | Covered |
-| B54 | T9.1 | 1 Medium | Covered |
+| B1 | T1.1 | 1 Low | Completed ✅ |
+| B2 | T1.2 | 1 Low | Completed ✅ |
+| B3 | T1.3 | 1 Medium | Completed ✅ |
+| B4 | T1.4 | 1 Medium | Completed ✅ |
+| B5 | T1.5 | 1 Medium | Completed ✅ |
+| B6 | T1.6 | 1 Low | Completed ✅ |
+| B7 | T1.7 | 1 Low | Completed ✅ |
+| B8 | T1.8 | 1 Low | Completed ✅ |
+| B9 | T1.9 | 1 Medium | Completed ✅ |
+| B10 | T1.10 | 1 Low | Completed ✅ |
+| B11 | T2.1 | 1 Medium | Completed ✅ |
+| B12 | T2.2 | 1 High | Completed ✅ |
+| B13 | T2.3 | 1 Low | Completed ✅ |
+| B14 | T2.4 | 1 Low | Completed ✅ |
+| B15 | T3.1 | 1 Medium | Completed ✅ |
+| B16 | T3.2 | 1 Medium | Completed ✅ |
+| B17 | T3.3 | 1 Medium | Completed ✅ |
+| B18 | T3.4 | 1 Low | Completed ✅ |
+| B19 | T3.5 | 1 Low | Completed ✅ |
+| B20 | T3.6 | 1 Low | Completed ✅ |
+| B21 | T3.7 | 1 Low | Completed ✅ |
+| B22 | T3.8 | 1 Medium | Completed ✅ |
+| B23 | T4.1 | 1 Medium | Completed ✅ |
+| B24 | T4.2 | 1 Medium | Completed ✅ |
+| B25 | T4.3 | 1 Low | Completed ✅ |
+| B26 | T5.1 | 1 High | Completed ✅ |
+| B27 | T5.2 | 1 High | Completed ✅ |
+| B28 | T5.3 | 1 Medium | Completed ✅ |
+| B29 | T5.4 | 1 Medium | Completed ✅ |
+| B30 | T5.5 | 1 Medium | Completed ✅ |
+| B31 | T6.1 | 1 Medium | Completed ✅ |
+| B32 | T6.2 | 1 Low | Completed ✅ |
+| B33 | T6.3 | 1 Medium | Completed ✅ |
+| B34 | T6.4 | 1 Low | Completed ✅ |
+| B35 | T6.5 | 1 Medium | Completed ✅ |
+| B36 | T6.6 | 1 Low | Completed ✅ |
+| B37 | T6.7 | 1 Low | Completed ✅ |
+| B38 | T6.8 | 1 Low | Completed ✅ |
+| B39 | T6.9 | 1 Low | Completed ✅ |
+| B40 | T6.10 | 1 Low | Completed ✅ |
+| B41 | T6.11 | 1 Low | Completed ✅ |
+| B42 | T6.12 | 1 Low | Completed ✅ |
+| B43 | T6.13 | 1 Low | Completed ✅ |
+| B44 | T7.1 | 1 Low | Completed ✅ |
+| B45 | T7.2 | 1 Low | Completed ✅ |
+| B46 | T7.3 | 1 Low | Completed ✅ |
+| B47 | T7.4 | 1 Low | Completed ✅ |
+| B48 | T7.5 | 1 Low | Completed ✅ |
+| B49 | T7.6 | 1 Low | Completed ✅ |
+| B50 | T8.1 | 1 Medium | Completed ✅ |
+| B51 | T8.2 | 1 Low | Completed ✅ |
+| B52 | T8.3 | 1 Low | Completed ✅ |
+| B53 | T8.4 | 1 Low | Completed ✅ |
+| B54 | T9.1 | 1 Medium | Completed ✅ |
 
 **Complexity summary:** 30 Low, 19 Medium, 3 High
 

@@ -1,15 +1,23 @@
 # Layer 2: Agent Execution Planning Document
 
 **Design doc**: `/planning/layer2-agent-execution-design.md`
-**Status**: Draft
+**Status**: ✅ Completed
 
 ---
 
 ## Progress
 
 - Phase 0: Open questions resolved, design validated against codebase, design doc updated with 5 revision notes
+- Phase 1 (Red): 56 tests written, all failing correctly
+- Phase 2 (Green): All 112 tests passing (56 Layer 2 + 56 Layer 1), coverage 92%
+- Phase 3 (Refactor): Completed — graph compiler restructured, validator static methods extracted
+- Phase 4 (Docs): All documentation updated, statuses set to Completed
 
-**Current focus**: Writing plan sections
+**Implementation notes:**
+- All planned files created at specified paths
+- `PromptRepository.list_active()` added as bonus utility method (not in original plan)
+- `langgraph`, `jinja2`, `sentence-transformers` dependencies added to `pyproject.toml`
+- No schema migrations — Layer 2 operates on Layer 1 models unchanged
 
 ---
 

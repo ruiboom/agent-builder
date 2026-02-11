@@ -1,0 +1,67 @@
+"""Exception-to-HTTP-response mapping."""
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from scripts.core.graph.types import GraphNotValidatedError
+from scripts.storage.exceptions import (
+    DuplicateEntityError,
+    EntityNotFoundError,
+    ForeignKeyViolationError,
+)
+
+
+def register_exception_handlers(app: FastAPI) -> None:
+    """Register domain exception handlers on the FastAPI app."""
+
+    @app.exception_handler(EntityNotFoundError)
+    def _handle_not_found(request: Request, exc: EntityNotFoundError) -> JSONResponse:
+        return JSONResponse(
+            status_code=404,
+            content={"error_type": "not_found", "detail": str(exc)},
+        )
+
+    @app.exception_handler(DuplicateEntityError)
+    def _handle_duplicate(request: Request, exc: DuplicateEntityError) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content={"error_type": "duplicate", "detail": str(exc)},
+        )
+
+    @app.exception_handler(ForeignKeyViolationError)
+    def _handle_fk_violation(
+        request: Request, exc: ForeignKeyViolationError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content={"error_type": "foreign_key", "detail": str(exc)},
+        )
+
+    @app.exception_handler(GraphNotValidatedError)
+    def _handle_graph_not_validated(
+        request: Request, exc: GraphNotValidatedError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error_type": "graph_not_validated",
+                "detail": str(exc),
+            },
+        )
+
+    @app.exception_handler(ValueError)
+    def _handle_value_error(request: Request, exc: ValueError) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content={"error_type": "validation_error", "detail": str(exc)},
+        )
+
+    @app.exception_handler(Exception)
+    def _handle_generic(request: Request, exc: Exception) -> JSONResponse:
+        return JSONResponse(
+            status_code=500,
+            content={
+                "error_type": "internal_error",
+                "detail": "Internal server error",
+            },
+        )

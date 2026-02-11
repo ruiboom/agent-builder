@@ -6,6 +6,9 @@ from scripts.storage.repositories.document import DocumentRepository
 from scripts.storage.repositories.graph import GraphRepository
 from scripts.storage.repositories.knowledge import KnowledgeRepository
 from scripts.storage.repositories.prompt import PromptRepository
+from scripts.storage.repositories.test_case import TestCaseRepository
+from scripts.storage.repositories.test_result import TestResultRepository
+from scripts.storage.repositories.test_run import TestRunRepository
 from scripts.storage.repositories.testing import TestingRepository
 
 __all__ = [
@@ -15,5 +18,8 @@ __all__ = [
     "GraphRepository",
     "PromptRepository",
     "KnowledgeRepository",
+    "TestCaseRepository",
+    "TestResultRepository",
+    "TestRunRepository",
     "TestingRepository",
 ]

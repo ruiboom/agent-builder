@@ -12,6 +12,9 @@ dependencies = [
     "langgraph",
     "jinja2",
     "sentence-transformers",
+    "fastapi",
+    "uvicorn",
+    "litellm",
 ]
 
 [project.optional-dependencies]
@@ -22,6 +25,7 @@ dev = [
     "ruff",
     "mypy",
     "black",
+    "httpx",
 ]
 
 [tool.pytest.ini_options]
@@ -53,6 +57,10 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["langgraph", "langgraph.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["litellm", "litellm.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
