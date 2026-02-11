@@ -1,14 +1,18 @@
 """Knowledge base and document endpoints."""
 
+import uuid as uuid_mod
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, UploadFile
+from fastapi.responses import JSONResponse
 
 from scripts.api.dependencies import (
     get_document_repo,
     get_knowledge_pipeline,
     get_knowledge_repo,
+    get_upload_dir,
 )
 from scripts.api.schemas.knowledge import (
     DocumentCreate,
@@ -16,7 +20,10 @@ from scripts.api.schemas.knowledge import (
     KnowledgeBaseCreate,
     KnowledgeBaseResponse,
 )
+from scripts.core.knowledge.file_parser import SUPPORTED_EXTENSIONS, parse_file
 from scripts.storage.exceptions import EntityNotFoundError
+
+MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10 MB
 
 router = APIRouter(tags=["knowledge"])
 
@@ -73,3 +80,67 @@ def ingest_document(
     """Trigger document ingestion pipeline."""
     pipeline.ingest(doc_id)
     return {"status": "ingested"}
+
+
+@router.post(
+    "/api/knowledge-bases/{kb_id}/documents/upload",
+    status_code=201,
+    response_model=DocumentResponse,
+)
+def upload_document(
+    kb_id: UUID,
+    file: UploadFile,
+    auto_ingest: bool = False,
+    doc_repo: Any = Depends(get_document_repo),
+    pipeline: Any = Depends(get_knowledge_pipeline),
+    upload_dir: Path = Depends(get_upload_dir),
+) -> Any:
+    """Upload a file, parse its content, and create a document record."""
+    filename = file.filename or "unnamed"
+    content = file.file.read()
+
+    # Validate file size
+    if len(content) > MAX_UPLOAD_SIZE:
+        return JSONResponse(
+            status_code=422,
+            content={"detail": "File too large. Maximum size is 10 MB."},
+        )
+
+    # Validate not empty
+    if not content:
+        return JSONResponse(
+            status_code=422,
+            content={"detail": "File is empty."},
+        )
+
+    # Validate extension
+    from pathlib import PurePosixPath
+
+    ext = PurePosixPath(filename).suffix.lower()
+    if ext not in SUPPORTED_EXTENSIONS:
+        return JSONResponse(
+            status_code=422,
+            content={"detail": f"Unsupported file type: {ext}"},
+        )
+
+    # Parse file content
+    parsed_text = parse_file(filename, content)
+
+    # Save parsed text to disk
+    saved_filename = f"{uuid_mod.uuid4()}.txt"
+    saved_path = upload_dir / saved_filename
+    saved_path.write_text(parsed_text)
+
+    # Create document record
+    document = doc_repo.create(
+        name=filename,
+        source=str(saved_path),
+        knowledge_base_id=kb_id,
+        status="pending",
+    )
+
+    # Optionally trigger ingestion
+    if auto_ingest:
+        pipeline.ingest(document.id)
+
+    return document

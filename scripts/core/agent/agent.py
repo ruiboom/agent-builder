@@ -1,8 +1,11 @@
 """Graph agent — ConversationAgent implementation wrapping a compiled graph."""
 
+import logging
 from typing import Any
 
 from scripts.core.agent.types import AgentState
+
+logger = logging.getLogger(__name__)
 
 
 class GraphAgent:
@@ -23,6 +26,7 @@ class GraphAgent:
             "current_response": "",
         }
 
+        logger.debug("Invoking graph with %d messages", len(self._messages))
         result = self._graph.invoke(state)
 
         response: str = result["current_response"]
@@ -32,4 +36,8 @@ class GraphAgent:
 
     def reset(self) -> None:
         """Clear conversation history."""
+        logger.debug(
+            "Resetting conversation (%d messages cleared)",
+            len(self._messages),
+        )
         self._messages = []

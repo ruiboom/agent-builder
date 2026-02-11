@@ -1,14 +1,16 @@
 """Agent execution endpoint."""
 
+import logging
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
-from fastapi.responses import JSONResponse
 
 from scripts.api.dependencies import get_agent_repo, get_graph_agent_factory
 from scripts.api.schemas.execution import ExecuteRequest, ExecuteResponse
 from scripts.storage.exceptions import EntityNotFoundError
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["execution"])
 
@@ -28,20 +30,10 @@ def execute_agent(
     if agent is None:
         raise EntityNotFoundError(f"Agent {agent_id} not found")
 
-    try:
-        graph_agent = graph_agent_factory(agent_id)
-    except ValueError as exc:
-        return JSONResponse(
-            status_code=422,
-            content={"detail": str(exc)},
-        )
+    graph_agent = graph_agent_factory(agent_id)
 
-    try:
-        response = graph_agent.send(body.message)
-    except RuntimeError:
-        return JSONResponse(
-            status_code=502,
-            content={"detail": "LLM provider error"},
-        )
+    logger.info("Executing agent %s", agent_id)
+    response = graph_agent.send(body.message)
+    logger.info("Agent %s responded (%d chars)", agent_id, len(response))
 
     return {"response": response}

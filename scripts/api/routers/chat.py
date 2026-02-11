@@ -1,9 +1,9 @@
 """Chat session endpoints — create, message, history, delete, reset."""
 
+import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends
-from fastapi.responses import JSONResponse
 
 from scripts.api.dependencies import (
     get_agent_repo,
@@ -18,6 +18,8 @@ from scripts.api.schemas.chat import (
     ChatSessionResponse,
 )
 from scripts.storage.exceptions import EntityNotFoundError
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
@@ -34,12 +36,14 @@ def create_chat_session(
     if agent is None:
         raise EntityNotFoundError(f"Agent {body.agent_id} not found")
 
-    try:
-        graph_agent = graph_agent_factory(body.agent_id)
-    except ValueError:
-        raise
+    graph_agent = graph_agent_factory(body.agent_id)
 
     session = store.create_session(agent_id=body.agent_id, agent=graph_agent)
+    logger.info(
+        "Created chat session %s for agent %s",
+        session.session_id,
+        body.agent_id,
+    )
     return {
         "session_id": session.session_id,
         "agent_id": session.agent_id,
@@ -57,16 +61,7 @@ def send_chat_message(
     store: Any = Depends(get_chat_store),
 ) -> Any:
     """Send a message in a chat session."""
-    try:
-        response = store.send_message(session_id, body.message)
-    except EntityNotFoundError:
-        raise
-    except RuntimeError:
-        return JSONResponse(
-            status_code=502,
-            content={"detail": "LLM provider error"},
-        )
-
+    response = store.send_message(session_id, body.message)
     return {"response": response}
 
 
@@ -98,6 +93,7 @@ def delete_chat_session(
     deleted = store.delete_session(session_id)
     if not deleted:
         raise EntityNotFoundError(f"Chat session {session_id} not found")
+    logger.info("Deleted chat session %s", session_id)
     return {"status": "deleted"}
 
 
@@ -108,4 +104,5 @@ def reset_chat_session(
 ) -> dict[str, str]:
     """Reset a chat session."""
     store.reset_session(session_id)
+    logger.info("Reset chat session %s", session_id)
     return {"status": "reset"}

@@ -22,6 +22,16 @@ class PromptRepository(BaseRepository):
         )
         return list(self.session.execute(stmt).scalars().all())
 
+    def list_by_agent_id(self, agent_id: uuid.UUID) -> list[Prompt]:
+        """Return all prompts for a given agent, ordered by name and version."""
+        stmt = (
+            select(Prompt)
+            .where(Prompt.agent_id == agent_id)
+            .where(Prompt.deleted_at.is_(None))
+            .order_by(Prompt.name, Prompt.version)
+        )
+        return list(self.session.execute(stmt).scalars().all())
+
     def list_versions(self, agent_id: uuid.UUID, name: str) -> list[Prompt]:
         """Return all versions for agent+name, ordered by version."""
         stmt = (

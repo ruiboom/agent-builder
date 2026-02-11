@@ -1,6 +1,8 @@
 """FastAPI dependency functions — session, repos, services."""
 
+import os
 from collections.abc import Generator
+from pathlib import Path
 from typing import Any
 
 from fastapi import Depends
@@ -33,6 +35,16 @@ class EdgeRepository(BaseRepository):
     """Repository for Edge CRUD operations."""
 
     model = Edge  # type: ignore[assignment]
+
+
+# --- Upload Directory ---
+
+
+def get_upload_dir() -> Path:
+    """Provide the upload directory path, creating it if needed."""
+    upload_dir = Path(os.environ.get("UPLOAD_DIR", "./uploads"))
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    return upload_dir
 
 
 # --- Session ---

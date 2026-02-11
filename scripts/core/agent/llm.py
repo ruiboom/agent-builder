@@ -1,8 +1,12 @@
 """LLM provider protocol and LiteLLM implementation."""
 
+import logging
+import time
 from typing import Protocol, runtime_checkable
 
 import litellm
+
+logger = logging.getLogger(__name__)
 
 
 @runtime_checkable
@@ -30,9 +34,15 @@ class LiteLLMProvider:
         model: str | None = None,
         temperature: float = 0.7,
     ) -> str:
+        used_model = model or self._model
+        logger.info("LLM call: model=%s messages=%d", used_model, len(messages))
+        start = time.monotonic()
         response = litellm.completion(
-            model=model or self._model,
+            model=used_model,
             messages=messages,
             temperature=temperature,
         )
-        return response.choices[0].message.content  # type: ignore[no-any-return]
+        duration_ms = (time.monotonic() - start) * 1000
+        content: str = response.choices[0].message.content  # type: ignore[union-attr]
+        logger.info("LLM response: %d chars in %.0fms", len(content), duration_ms)
+        return content

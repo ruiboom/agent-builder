@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 
 from scripts.api.exceptions import register_exception_handlers
+from scripts.api.middleware import RequestLoggingMiddleware
 from scripts.api.routers.agents import router as agents_router
 from scripts.api.routers.chat import router as chat_router
 from scripts.api.routers.edges import router as edges_router
@@ -16,12 +17,16 @@ from scripts.api.routers.test_cases import router as test_cases_router
 from scripts.api.routers.test_results import router as test_results_router
 from scripts.api.routers.test_runs import router as test_runs_router
 from scripts.api.routers.test_sets import router as test_sets_router
+from scripts.core.logging import configure_logging
 
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
+    configure_logging()
+
     app = FastAPI(title="Agent Builder")
 
+    app.add_middleware(RequestLoggingMiddleware)
     register_exception_handlers(app)
 
     app.include_router(agents_router)

@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from scripts.api.dependencies import get_prompt_repo, get_prompt_service
 from scripts.api.schemas.prompts import (
     PromptCreate,
+    PromptListResponse,
     PromptRenderRequest,
     PromptRenderResponse,
     PromptResponse,
@@ -18,6 +19,16 @@ from scripts.api.schemas.prompts import (
 from scripts.storage.exceptions import EntityNotFoundError
 
 router = APIRouter(prefix="/api/prompts", tags=["prompts"])
+
+
+@router.get("", response_model=PromptListResponse)
+def list_prompts(
+    agent_id: UUID,
+    repo: Any = Depends(get_prompt_repo),
+) -> dict[str, Any]:
+    """List prompts filtered by agent_id."""
+    prompts = repo.list_by_agent_id(agent_id)
+    return {"items": prompts, "total": len(prompts)}
 
 
 @router.post("", status_code=201, response_model=PromptResponse)

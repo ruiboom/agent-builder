@@ -1,5 +1,6 @@
 """Knowledge pipeline — document ingestion with chunking and embedding."""
 
+import logging
 from pathlib import Path
 from uuid import UUID
 
@@ -8,6 +9,8 @@ from scripts.core.knowledge.embedding import EmbeddingProvider
 from scripts.storage.exceptions import EntityNotFoundError
 from scripts.storage.repositories.document import DocumentRepository
 from scripts.storage.repositories.knowledge import KnowledgeRepository
+
+logger = logging.getLogger(__name__)
 
 
 class KnowledgePipeline:
@@ -31,6 +34,7 @@ class KnowledgePipeline:
         if document is None:
             raise EntityNotFoundError(f"Document not found: {document_id}")
 
+        logger.info("Ingesting document %s", document_id)
         self._document_repo.update(document_id, status="processing")
 
         try:
@@ -41,6 +45,7 @@ class KnowledgePipeline:
                 raise ValueError("Document content is empty")
 
             chunk_texts = split_text(content, self._config)
+            logger.info("Document %s: %d chunks", document_id, len(chunk_texts))
             embeddings = self._embedding_provider.embed(chunk_texts)
 
             chunks = [
@@ -55,7 +60,9 @@ class KnowledgePipeline:
 
             self._knowledge_repo.bulk_create_chunks(chunks)
             self._document_repo.update(document_id, status="ready")
+            logger.info("Document %s ingested successfully", document_id)
 
         except Exception:
+            logger.error("Document %s ingestion failed", document_id, exc_info=True)
             self._document_repo.update(document_id, status="failed")
             raise

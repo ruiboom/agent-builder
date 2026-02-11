@@ -1,5 +1,6 @@
 """Test runner — orchestrates test execution against a conversation agent."""
 
+import logging
 import math
 from collections import defaultdict
 from collections.abc import Mapping
@@ -13,6 +14,8 @@ from scripts.storage.repositories.test_case import TestCaseRepository
 from scripts.storage.repositories.test_result import TestResultRepository
 from scripts.storage.repositories.test_run import TestRunRepository
 from scripts.storage.repositories.testing import TestingRepository
+
+logger = logging.getLogger(__name__)
 
 
 class TestRunner:
@@ -55,11 +58,21 @@ class TestRunner:
         )
 
         test_cases = test_set.test_cases  # type: ignore[attr-defined]
+        logger.info(
+            "Starting test run %s: %d cases",
+            test_run.id,  # type: ignore[attr-defined]
+            len(test_cases),
+        )
 
         for test_case in test_cases:
             try:
                 agent.reset()
             except Exception:
+                logger.error(
+                    "Agent reset failed during test run %s",
+                    test_run.id,  # type: ignore[attr-defined]
+                    exc_info=True,
+                )
                 self._test_run_repo.update(
                     test_run.id,  # type: ignore[attr-defined]
                     status="failed",
@@ -74,6 +87,7 @@ class TestRunner:
             status="completed",
             completed_at=datetime.now(UTC),
         )
+        logger.info("Test run %s completed", test_run.id)  # type: ignore[attr-defined]
 
         return test_run
 
@@ -120,6 +134,12 @@ class TestRunner:
                             evaluator_scores[eval_name].append(score)
 
         except Exception:
+            logger.error(
+                "Test case %s errored in run %s",
+                test_case.id,
+                test_run.id,
+                exc_info=True,
+            )
             self._test_result_repo.create(
                 test_run_id=test_run.id,
                 test_case_id=test_case.id,

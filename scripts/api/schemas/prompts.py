@@ -32,6 +32,13 @@ class PromptResponse(BaseModel):
     updated_at: datetime
 
 
+class PromptListResponse(BaseModel):
+    """Response schema for a list of prompts."""
+
+    items: list[PromptResponse]
+    total: int
+
+
 class PromptRenderRequest(BaseModel):
     """Request schema for rendering a prompt template."""
 

@@ -15,6 +15,9 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "litellm",
+    "python-docx",
+    "PyPDF2",
+    "python-multipart",
 ]
 
 [project.optional-dependencies]
@@ -26,6 +29,7 @@ dev = [
     "mypy",
     "black",
     "httpx",
+    "reportlab",
 ]
 
 [tool.pytest.ini_options]
@@ -61,6 +65,18 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["litellm", "litellm.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["docx", "docx.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["PyPDF2", "PyPDF2.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["reportlab", "reportlab.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

@@ -4,7 +4,7 @@
 
 An agent builder application built on LangGraph. Enables users to design, build, test and iterate on conversational AI agents through a visual interface and structured tooling.
 
-**Status:** Layer 4a (API + Real Execution Core) complete. FastAPI API, LLM provider, real node execution, and GraphAgent delivered.
+**Status:** All layers complete. Production-ready local agent builder with API, execution engine, testing infrastructure, frontend, structured logging, and developer tooling.
 
 ---
 
@@ -149,22 +149,22 @@ This is a large project. We will plan it in layers:
 15. **Real node execution** — replace placeholders with LLM calls, wire knowledge retrieval
 16. **Knowledge/Prompt API** — endpoints for document ingestion, prompt management
 
-**Layer 4b: Testing API + Manual Chat**
-17. **Testing API** — endpoints for test sets, runs, results, comparisons
-18. **Manual chat endpoint** — WebSocket or SSE for real-time agent conversation
-19. **State persistence** — MemorySaver for chat, PostgresSaver for test runs
+**Layer 4b: Testing API + Manual Chat ✅**
+17. **Testing API** — endpoints for test sets, runs, results, comparisons, evaluators
+18. **Manual chat endpoint** — REST-based chat sessions (create, send, history, reset, delete)
+19. **State persistence** — in-memory ChatStore for chat, PostgreSQL for test runs
 
-**Layer 4c: React Frontend**
+**Layer 4c: React Frontend ✅**
 20. **React scaffold** — Vite setup, routing, API client
 21. **Agent management UI** — list, create, edit agents
 22. **Graph editor** — React Flow integration
 23. **Test dashboard** — run tests, view results, compare runs
 24. **Chat interface** — manual agent testing
 
-**Layer 4d: Polish**
-25. **Structured logging** — consistent logging across services
-26. **Error handling polish** — edge cases, validation messages
-27. **Developer experience** — setup scripts, documentation
+**Layer 4d: Polish ✅**
+25. **Structured logging** — configure_logging, RequestLoggingMiddleware, exception/router/service loggers
+26. **Error handling polish** — RuntimeError → 502 handler, removed local JSONResponse catches
+27. **Developer experience** — Makefile, docker-compose.yml, expanded .env.example
 
 Each layer gets its own brainstorming session. Each module within a layer gets a design doc, plan and test manifest before any code is written.
 
@@ -206,12 +206,10 @@ uv run pytest --cov --cov-report=term-missing
 
 ## Current Phase
 
-**Layer 4a complete.** Next step: Brainstorm Layer 4b — Testing API + Manual Chat.
+**All layers complete.** 342 tests passing, ruff/mypy/black clean.
 
 Sub-layers:
-- **4a:** FastAPI setup, Agent/Graph/Knowledge/Prompt APIs, LLM provider, real node execution — **complete** (232 tests)
-- **4b:** Testing API, manual chat (WebSocket/SSE), state persistence
-- **4c:** React frontend (Vite, React Flow, agent UI, test dashboard, chat)
-- **4d:** Structured logging, error handling polish, developer experience
-
-Use trigger: `brainstorm` to begin Layer 4b.
+- **4a:** FastAPI setup, Agent/Graph/Knowledge/Prompt APIs, LLM provider, real node execution — **complete**
+- **4b:** Testing API, manual chat (REST sessions), state persistence — **complete**
+- **4c:** React frontend (Vite, React Flow, agent UI, test dashboard, chat) — **complete**
+- **4d:** Structured logging, error handling standardisation, Makefile/docker-compose — **complete**

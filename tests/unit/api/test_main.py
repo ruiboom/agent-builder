@@ -102,8 +102,8 @@ class TestExceptionHandlers:
         assert response.status_code == 422
         assert "Graph not validated" in response.json()["detail"]
 
-    def test_unhandled_exception_returns_500(self):
-        """Test 4.6: Generic exception → 500."""
+    def test_runtime_error_maps_to_502(self):
+        """Test 4.6: RuntimeError → 502."""
         from fastapi import FastAPI
         from scripts.api.exceptions import register_exception_handlers
 
@@ -112,7 +112,26 @@ class TestExceptionHandlers:
 
         @app.get("/test")
         def _endpoint():
-            raise RuntimeError("Something broke")
+            raise RuntimeError("LLM provider error")
+
+        client = TestClient(app, raise_server_exceptions=False)
+        response = client.get("/test")
+
+        assert response.status_code == 502
+        body = response.json()
+        assert body["error_type"] == "execution_error"
+
+    def test_unhandled_exception_returns_500(self):
+        """Test 4.7: Generic exception → 500."""
+        from fastapi import FastAPI
+        from scripts.api.exceptions import register_exception_handlers
+
+        app = FastAPI()
+        register_exception_handlers(app)
+
+        @app.get("/test")
+        def _endpoint():
+            raise TypeError("Something broke")
 
         client = TestClient(app, raise_server_exceptions=False)
         response = client.get("/test")
