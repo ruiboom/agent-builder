@@ -41,7 +41,7 @@ An agent builder application built on LangGraph. Enables users to design, build,
 - **Sync/Async:** Synchronous (repository pattern contains async retrofit surface)
 - **Embedding:** sentence-transformers (`all-mpnet-base-v2`, 768-dim, local)
 - **Templating:** Jinja2 for prompt variable interpolation and test case generation
-- **Graph Compilation:** LangGraph StateGraph (structural skeletons in Layer 2)
+- **Graph Compilation:** LangGraph StateGraph with `AgentState` TypedDict and optional `node_fn_builder`
 - **Agent Abstraction:** Protocol-based `ConversationAgent` (send/reset interface)
 - **Evaluator Pattern:** Protocol-based `Evaluator` with pluggable implementations
 - **Regression Detection:** Threshold-based score diff comparison (default 0.1)
@@ -51,7 +51,8 @@ An agent builder application built on LangGraph. Enables users to design, build,
 - **Web Framework:** FastAPI (async-first, Pydantic integration, OpenAPI docs)
 - **Frontend:** React with Vite (React Flow for graph editor)
 - **LLM Provider Abstraction:** LiteLLM behind `LLMProvider` protocol
-- **State Persistence:** LangGraph MemorySaver (chat) + PostgresSaver (test runs)
+- **Default LLM:** Claude Sonnet 4.5 via LiteLLM (`anthropic/claude-sonnet-4-5-20250929`), configurable via `LLM_MODEL` env var
+- **State Persistence:** In-memory ChatStore (chat sessions) + PostgreSQL (test runs)
 - **Deployment:** Local developer tool (single user, no auth)
 - **Task Queue:** Not needed (local tool — synchronous execution sufficient)
 - **Observability:** Structured logging + stored transcripts (no external services)
@@ -73,12 +74,13 @@ scripts/                  # All production code
   storage/                # Database access — repositories, session management
     repositories/         # BaseRepository subclasses per domain + DocumentRepository
   api/                    # HTTP layer — routes, dependencies, serialisation
-    routers/              # FastAPI routers (agents, graphs, nodes, edges, knowledge, prompts, execution)
+    routers/              # FastAPI routers (agents, graphs, nodes, edges, knowledge, prompts, execution, chat)
     schemas/              # Pydantic request/response models per domain
-    dependencies.py       # Dependency injection (session, repos, services, factories)
+    chat_store.py         # In-memory chat session store (singleton)
+    dependencies.py       # Dependency injection (session, repos, services, graph agent factory)
     exceptions.py         # Exception-to-HTTP-status mapping
     main.py               # create_app() factory
-  ui/                     # Frontend assets (Layer 4c)
+  ui/                     # Frontend assets (React + Vite)
 tests/                    # All test code — mirrors scripts/ structure
   unit/
     core/                 # Service unit tests (stubs/mocks)
@@ -86,6 +88,9 @@ tests/                    # All test code — mirrors scripts/ structure
     storage/              # Repository tests
   integration/            # Tests requiring real PostgreSQL (vector search, migrations)
 planning/                 # Design docs, plans, test manifests
+dev.sh                    # One-command startup script (API + UI + pre-flight checks)
+Makefile                  # Individual make targets (dev-api, dev-ui, test, lint, etc.)
+.env.example              # Required environment variables template
 ```
 
 ### Service Layer Pattern (Layers 2–3)
@@ -183,7 +188,22 @@ Each layer gets its own brainstorming session. Each module within a layer gets a
 
 ## Environment Setup
 
-Requires PostgreSQL 17+ with pgvector extension installed.
+Requires PostgreSQL 17+ with pgvector extension installed, and an Anthropic API key.
+
+### Quick Start
+
+```bash
+# 1. Copy environment template and add your Anthropic API key
+cp .env.example .env
+# Edit .env and set ANTHROPIC_API_KEY=sk-ant-...
+
+# 2. Start everything (installs deps, runs migrations, starts API + UI)
+./dev.sh
+
+# 3. Open http://localhost:5173 in your browser
+```
+
+### Manual Setup
 
 ```bash
 # Set DATABASE_URL environment variable
@@ -191,10 +211,30 @@ export DATABASE_URL=postgresql://localhost:5432/ruiboom
 
 # Install dependencies
 uv sync
+cd scripts/ui && npm install && cd ../..
 
 # Run migrations
 uv run alembic upgrade head
 
+# Start API server (port 8000) — loads .env automatically
+make dev-api
+
+# Start UI server (port 5173) — in a separate terminal
+make dev-ui
+```
+
+### Environment Variables (.env)
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `DATABASE_URL` | Yes | — | PostgreSQL connection string |
+| `ANTHROPIC_API_KEY` | Yes | — | Anthropic API key for Claude |
+| `LLM_MODEL` | No | `anthropic/claude-sonnet-4-5-20250929` | LiteLLM model identifier |
+| `LOG_LEVEL` | No | `INFO` | Python logging level |
+
+### Running Tests
+
+```bash
 # Run tests (requires test database: ruiboom_test)
 uv run pytest
 
@@ -204,12 +244,47 @@ uv run pytest --cov --cov-report=term-missing
 
 ---
 
+## Chat Execution Pipeline
+
+The chat UI follows this flow:
+
+```
+Frontend (React)                     Backend (FastAPI)
+──────────────                       ────────────────
+ChatInterfacePage                    POST /api/chat/sessions
+  → useCreateSession()         →       → get_graph_agent_factory()
+                                         → look up Agent + Graph
+                                         → compile StateGraph with real NodeExecutor
+                                         → return GraphAgent
+                                       → ChatStore.create_session()
+                               ←     ← { session_id }
+
+MessageInput.onSend()                POST /api/chat/sessions/{id}/messages
+  → useSendMessage()           →       → ChatStore.send_message()
+                                         → GraphAgent.send(message)
+                                           → NodeExecutor → LiteLLM → Claude
+                               ←     ← { response }
+
+useChatHistory()                     GET /api/chat/sessions/{id}/history
+                               →       → ChatStore.get_session().messages
+                               ←     ← { messages: [{role, content}, ...] }
+```
+
+Key implementation details:
+- `GraphCompiler.compile()` accepts an optional `node_fn_builder` parameter to inject real node functions (LLM calls, knowledge retrieval, prompt rendering) instead of placeholders
+- `get_graph_agent_factory()` in `dependencies.py` wires up the full pipeline: `GraphCompiler` + `NodeExecutor` + `LiteLLMProvider`
+- Chat sessions are in-memory (lost on server restart) — sufficient for local dev/testing
+- The Vite dev server proxies `/api` requests to the FastAPI backend on port 8000
+
+---
+
 ## Current Phase
 
-**All layers complete.** 342 tests passing, ruff/mypy/black clean.
+**All layers complete.** 333 tests passing, ruff/mypy/black clean.
 
 Sub-layers:
 - **4a:** FastAPI setup, Agent/Graph/Knowledge/Prompt APIs, LLM provider, real node execution — **complete**
 - **4b:** Testing API, manual chat (REST sessions), state persistence — **complete**
 - **4c:** React frontend (Vite, React Flow, agent UI, test dashboard, chat) — **complete**
 - **4d:** Structured logging, error handling standardisation, Makefile/docker-compose — **complete**
+- **4e:** Chat UI wiring — graph agent factory, Claude integration, frontend fixes — **complete**

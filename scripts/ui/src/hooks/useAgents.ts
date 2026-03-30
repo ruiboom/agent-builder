@@ -19,7 +19,8 @@ export function useAgent(id: string) {
 export function useCreateAgent() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: agentsApi.createAgent,
+    mutationFn: ({ templateId, ...body }: { name: string; description?: string; templateId?: string }) =>
+      agentsApi.createAgent(body, templateId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['agents'] })
     },
@@ -35,6 +36,14 @@ export function useUpdateAgent() {
       queryClient.invalidateQueries({ queryKey: ['agents'] })
       queryClient.invalidateQueries({ queryKey: ['agents', variables.id] })
     },
+  })
+}
+
+export function useAgentGraph(agentId: string | undefined) {
+  return useQuery({
+    queryKey: ['agent-graph', agentId],
+    queryFn: () => agentsApi.getAgentGraph(agentId!),
+    enabled: !!agentId,
   })
 }
 

@@ -65,6 +65,22 @@ class StubEmbeddingProvider:
         return [[0.1] * 768 for _ in texts]
 
 
+class StubPythonFunctionService:
+    """Stub Python function service for node executor tests."""
+
+    def __init__(self, result: AgentState | None = None) -> None:
+        self._result = result
+        self.execute_called = False
+        self.last_function_id: Any = None
+
+    def execute(self, function_id: Any, state: AgentState) -> AgentState:
+        self.execute_called = True
+        self.last_function_id = function_id
+        if self._result is not None:
+            return self._result
+        return state
+
+
 class TestNodeExecutor:
     """Tests 2.1-2.7: NodeExecutor builds real node functions."""
 
@@ -268,4 +284,137 @@ class TestNodeExecutor:
         }
 
         with pytest.raises(RuntimeError, match="LLM down"):
+            fn(state)
+
+
+class TestNodeExecutorPythonFunction:
+    """Tests for NodeExecutor with execution_mode='python_function'."""
+
+    def test_python_function_mode_calls_service(self):
+        """Node with execution_mode=python_function calls PythonFunctionService."""
+        import uuid
+
+        fn_id = uuid.uuid4()
+        expected_result: AgentState = {
+            "messages": [
+                {"role": "user", "content": "hi"},
+                {"role": "assistant", "content": "from python"},
+            ],
+            "current_response": "from python",
+        }
+        fn_service = StubPythonFunctionService(result=expected_result)
+
+        executor = NodeExecutor(
+            prompt_service=StubPromptService(),
+            vector_search=None,
+            llm_provider=StubLLMProvider(),
+            embedding_provider=None,
+            python_function_service=fn_service,
+        )
+
+        node = SimpleNamespace(
+            name="py-node",
+            configuration={
+                "execution_mode": "python_function",
+                "python_function_id": str(fn_id),
+            },
+        )
+
+        fn = executor.build_node_function(node)
+        state: AgentState = {
+            "messages": [{"role": "user", "content": "hi"}],
+            "current_response": "",
+        }
+
+        result = fn(state)
+
+        assert fn_service.execute_called
+        assert result["current_response"] == "from python"
+
+    def test_prompt_mode_unchanged_when_no_execution_mode(self):
+        """Node without execution_mode defaults to prompt (backward compatible)."""
+        llm = StubLLMProvider(response="llm response")
+
+        executor = NodeExecutor(
+            prompt_service=StubPromptService(),
+            vector_search=None,
+            llm_provider=llm,
+            embedding_provider=None,
+            python_function_service=StubPythonFunctionService(),
+        )
+
+        node = SimpleNamespace(
+            name="llm-node",
+            configuration={},
+        )
+
+        fn = executor.build_node_function(node)
+        state: AgentState = {
+            "messages": [{"role": "user", "content": "hi"}],
+            "current_response": "",
+        }
+
+        result = fn(state)
+
+        assert result["current_response"] == "llm response"
+
+    def test_python_function_passthrough_when_no_service(self):
+        """Node with python_function mode but no service passes state through."""
+        executor = NodeExecutor(
+            prompt_service=StubPromptService(),
+            vector_search=None,
+            llm_provider=StubLLMProvider(),
+            embedding_provider=None,
+        )
+
+        node = SimpleNamespace(
+            name="py-node",
+            configuration={
+                "execution_mode": "python_function",
+                "python_function_id": "some-id",
+            },
+        )
+
+        fn = executor.build_node_function(node)
+        state: AgentState = {
+            "messages": [{"role": "user", "content": "hi"}],
+            "current_response": "",
+        }
+
+        result = fn(state)
+
+        # Should pass through unchanged
+        assert result == state
+
+    def test_python_function_propagates_errors(self):
+        """Runtime errors from python function propagate."""
+        import uuid
+
+        class ErrorFnService:
+            def execute(self, function_id, state):
+                raise RuntimeError("function crashed")
+
+        executor = NodeExecutor(
+            prompt_service=StubPromptService(),
+            vector_search=None,
+            llm_provider=StubLLMProvider(),
+            embedding_provider=None,
+            python_function_service=ErrorFnService(),
+        )
+
+        node = SimpleNamespace(
+            name="py-node",
+            configuration={
+                "execution_mode": "python_function",
+                "python_function_id": str(uuid.uuid4()),
+            },
+        )
+
+        fn = executor.build_node_function(node)
+        state: AgentState = {
+            "messages": [{"role": "user", "content": "hi"}],
+            "current_response": "",
+        }
+
+        with pytest.raises(RuntimeError, match="function crashed"):
             fn(state)

@@ -1,20 +1,19 @@
 """Graph compiler — translates validated graphs to LangGraph StateGraph definitions."""
 
 from collections import defaultdict
+from collections.abc import Callable
 from typing import Any
 from uuid import UUID
 
 from langgraph.graph import END, START, StateGraph  # type: ignore[import-untyped]
 
+from scripts.core.agent.types import AgentState
 from scripts.core.graph.types import ENTRY, ENTRY_EXIT, EXIT, GraphNotValidatedError
 from scripts.core.graph.validator import GraphValidator
 from scripts.storage.repositories.graph import GraphRepository
 
-
-class _AgentState(dict):  # type: ignore[type-arg]
-    """Minimal state container for compiled graph placeholders."""
-
-    pass
+# Type alias: given a node ORM object, return a callable for the graph.
+NodeFnBuilder = Callable[[Any], Any]
 
 
 def _make_placeholder(name: str) -> Any:
@@ -34,8 +33,19 @@ class GraphCompiler:
         self._validator = validator
         self._graph_repo = graph_repo
 
-    def compile(self, graph_id: UUID) -> StateGraph:
-        """Compile a validated graph to a LangGraph StateGraph."""
+    def compile(
+        self,
+        graph_id: UUID,
+        node_fn_builder: NodeFnBuilder | None = None,
+    ) -> StateGraph:
+        """Compile a validated graph to a LangGraph StateGraph.
+
+        Args:
+            graph_id: UUID of the graph to compile.
+            node_fn_builder: Optional callable that receives a node ORM
+                object and returns the function to execute for that node.
+                When *None*, a pass-through placeholder is used.
+        """
         result = self._validator.validate(graph_id)
         if not result.is_valid:
             raise GraphNotValidatedError(
@@ -49,13 +59,18 @@ class GraphCompiler:
         edges = graph.edges  # type: ignore[attr-defined]
 
         node_map = {node.id: node for node in nodes}
-        sg = StateGraph(_AgentState)  # type: ignore[type-var]
+        sg = StateGraph(AgentState)  # type: ignore[type-var]
 
         # Add non-entry, non-exit nodes
         for node in nodes:
             if node.node_type in (ENTRY, EXIT, ENTRY_EXIT):
                 continue
-            sg.add_node(node.name, _make_placeholder(node.name))
+            fn = (
+                node_fn_builder(node)
+                if node_fn_builder
+                else _make_placeholder(node.name)
+            )
+            sg.add_node(node.name, fn)
 
         # Group edges by source for conditional detection
         edges_by_source: dict[UUID, list[Any]] = defaultdict(list)

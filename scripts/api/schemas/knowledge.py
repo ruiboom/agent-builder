@@ -34,6 +34,13 @@ class DocumentCreate(BaseModel):
     source: str = Field(..., max_length=1000)
 
 
+class KnowledgeBaseListResponse(BaseModel):
+    """Response schema for a list of knowledge bases."""
+
+    items: list[KnowledgeBaseResponse]
+    total: int
+
+
 class DocumentResponse(BaseModel):
     """Response schema for a document."""
 
@@ -46,3 +53,10 @@ class DocumentResponse(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
+
+
+class DocumentListResponse(BaseModel):
+    """Response schema for a list of documents."""
+
+    items: list[DocumentResponse]
+    total: int

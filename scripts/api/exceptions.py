@@ -5,6 +5,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from scripts.core.graph.template_service import TemplateNotFoundError
 from scripts.core.graph.types import GraphNotValidatedError
 from scripts.storage.exceptions import (
     DuplicateEntityError,
@@ -20,6 +21,16 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(EntityNotFoundError)
     def _handle_not_found(request: Request, exc: EntityNotFoundError) -> JSONResponse:
+        logger.warning("%s %s — %s", request.method, request.url.path, exc)
+        return JSONResponse(
+            status_code=404,
+            content={"error_type": "not_found", "detail": str(exc)},
+        )
+
+    @app.exception_handler(TemplateNotFoundError)
+    def _handle_template_not_found(
+        request: Request, exc: TemplateNotFoundError
+    ) -> JSONResponse:
         logger.warning("%s %s — %s", request.method, request.url.path, exc)
         return JSONResponse(
             status_code=404,

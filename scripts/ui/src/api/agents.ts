@@ -1,4 +1,4 @@
-import type { Agent, ListResponse } from './types'
+import type { Agent, Graph, ListResponse } from './types'
 import { apiGet, apiPost, apiPut, apiDelete } from './client'
 
 interface AgentCreate {
@@ -24,8 +24,9 @@ export function getAgent(id: string): Promise<Agent> {
   return apiGet<Agent>(`/agents/${id}`)
 }
 
-export function createAgent(body: AgentCreate): Promise<Agent> {
-  return apiPost<Agent, AgentCreate>('/agents', body)
+export function createAgent(body: AgentCreate, templateId?: string): Promise<Agent> {
+  const query = templateId ? `?template_id=${encodeURIComponent(templateId)}` : ''
+  return apiPost<Agent, AgentCreate>(`/agents${query}`, body)
 }
 
 export function updateAgent(id: string, body: AgentUpdate): Promise<Agent> {
@@ -34,4 +35,8 @@ export function updateAgent(id: string, body: AgentUpdate): Promise<Agent> {
 
 export function deleteAgent(id: string): Promise<Agent> {
   return apiDelete<Agent>(`/agents/${id}`)
+}
+
+export function getAgentGraph(agentId: string): Promise<Graph> {
+  return apiGet<Graph>(`/agents/${agentId}/graph`)
 }

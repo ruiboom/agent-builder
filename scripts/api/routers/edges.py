@@ -40,7 +40,7 @@ def list_edges(
     repo: Any = Depends(get_edge_repo),
 ) -> Any:
     """List all edges for a graph."""
-    return repo.list()
+    return repo.list_by_graph(graph_id)
 
 
 @router.delete("/api/edges/{edge_id}", response_model=EdgeResponse)

@@ -16,8 +16,10 @@ from scripts.api.dependencies import (
 )
 from scripts.api.schemas.knowledge import (
     DocumentCreate,
+    DocumentListResponse,
     DocumentResponse,
     KnowledgeBaseCreate,
+    KnowledgeBaseListResponse,
     KnowledgeBaseResponse,
 )
 from scripts.core.knowledge.file_parser import SUPPORTED_EXTENSIONS, parse_file
@@ -26,6 +28,19 @@ from scripts.storage.exceptions import EntityNotFoundError
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10 MB
 
 router = APIRouter(tags=["knowledge"])
+
+
+@router.get(
+    "/api/knowledge-bases",
+    response_model=KnowledgeBaseListResponse,
+)
+def list_knowledge_bases(
+    agent_id: UUID,
+    repo: Any = Depends(get_knowledge_repo),
+) -> dict[str, Any]:
+    """List knowledge bases filtered by agent_id."""
+    kbs = repo.list_by_agent_id(agent_id)
+    return {"items": kbs, "total": len(kbs)}
 
 
 @router.post(
@@ -56,6 +71,19 @@ def get_knowledge_base(
     return kb
 
 
+@router.get(
+    "/api/knowledge-bases/{kb_id}/documents",
+    response_model=DocumentListResponse,
+)
+def list_documents(
+    kb_id: UUID,
+    doc_repo: Any = Depends(get_document_repo),
+) -> dict[str, Any]:
+    """List documents in a knowledge base."""
+    docs = doc_repo.list_by_knowledge_base_id(kb_id)
+    return {"items": docs, "total": len(docs)}
+
+
 @router.post(
     "/api/knowledge-bases/{kb_id}/documents",
     status_code=201,
@@ -69,6 +97,9 @@ def create_document(
     """Create a new document in a knowledge base."""
     return repo.create(
         name=body.name,
+        source=body.source,
+        knowledge_base_id=kb_id,
+        status="pending",
     )
 
 

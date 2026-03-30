@@ -8,6 +8,7 @@ import { PromptManagerPage } from '@/pages/PromptManagerPage'
 import { KnowledgeManagerPage } from '@/pages/KnowledgeManagerPage'
 import { TestDashboardPage } from '@/pages/TestDashboardPage'
 import { ChatInterfacePage } from '@/pages/ChatInterfacePage'
+import { FunctionManagerPage } from '@/pages/FunctionManagerPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,6 +31,7 @@ export default function App() {
               <Route index element={<Navigate to="graph" replace />} />
               <Route path="graph" element={<GraphEditorPage />} />
               <Route path="prompts" element={<PromptManagerPage />} />
+              <Route path="functions" element={<FunctionManagerPage />} />
               <Route path="knowledge" element={<KnowledgeManagerPage />} />
               <Route path="tests" element={<TestDashboardPage />} />
               <Route path="chat" element={<ChatInterfacePage />} />

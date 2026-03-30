@@ -70,6 +70,18 @@ export interface Prompt {
   updated_at: string
 }
 
+export interface PythonFunction {
+  id: string
+  agent_id: string
+  name: string
+  code: string
+  description: string | null
+  version: number
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
 export interface ChatSession {
   session_id: string
   agent_id: string
@@ -82,8 +94,7 @@ export interface ChatMessage {
 }
 
 export interface ChatMessageResponse {
-  role: 'assistant'
-  content: string
+  response: string
 }
 
 export interface TestSet {
@@ -170,4 +181,38 @@ export interface ListResponse<T> {
 export interface EvaluatorInfo {
   name: string
   description: string
+}
+
+export interface TemplateNodeBlueprint {
+  name: string
+  node_type: string
+  position_x: number
+  position_y: number
+  configuration: Record<string, unknown>
+}
+
+export interface TemplateEdgeBlueprint {
+  source_node_name: string
+  target_node_name: string
+  edge_type: string
+  condition: string | null
+}
+
+export interface TemplateMetadata {
+  id: string
+  name: string
+  description: string
+  category: string
+}
+
+export interface TemplateDetail extends TemplateMetadata {
+  setup_guidance: string
+  nodes: TemplateNodeBlueprint[]
+  edges: TemplateEdgeBlueprint[]
+}
+
+export interface ApplyTemplateResponse {
+  status: string
+  node_count: number
+  edge_count: number
 }

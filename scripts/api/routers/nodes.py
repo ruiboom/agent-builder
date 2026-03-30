@@ -23,11 +23,18 @@ def create_node(
     repo: Any = Depends(get_node_repo),
 ) -> Any:
     """Create a new node in a graph."""
-    return repo.create(
-        graph_id=graph_id,
-        name=body.name,
-        node_type=body.node_type,
-    )
+    kwargs: dict[str, Any] = {
+        "graph_id": graph_id,
+        "name": body.name,
+        "node_type": body.node_type,
+    }
+    if body.position_x is not None:
+        kwargs["position_x"] = body.position_x
+    if body.position_y is not None:
+        kwargs["position_y"] = body.position_y
+    if body.configuration:
+        kwargs["configuration"] = body.configuration
+    return repo.create(**kwargs)
 
 
 @router.get(
@@ -39,7 +46,7 @@ def list_nodes(
     repo: Any = Depends(get_node_repo),
 ) -> Any:
     """List all nodes for a graph."""
-    return repo.list()
+    return repo.list_by_graph(graph_id)
 
 
 @router.put("/api/nodes/{node_id}", response_model=NodeResponse)

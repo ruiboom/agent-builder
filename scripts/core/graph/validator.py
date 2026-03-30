@@ -26,11 +26,12 @@ class GraphValidator:
         if graph is None:
             raise EntityNotFoundError(f"Graph not found: {graph_id}")
 
-        nodes = graph.nodes  # type: ignore[attr-defined]
-        edges = graph.edges  # type: ignore[attr-defined]
+        nodes = [n for n in graph.nodes if n.deleted_at is None]  # type: ignore[attr-defined]
+        edges = [e for e in graph.edges if e.deleted_at is None]  # type: ignore[attr-defined]
 
         node_ids = {node.id for node in nodes}
         node_types = {node.id: node.node_type for node in nodes}
+        node_names = {node.id: node.name for node in nodes}
 
         outgoing: dict[UUID, set[UUID]] = defaultdict(set)
         incoming: dict[UUID, set[UUID]] = defaultdict(set)
@@ -41,9 +42,11 @@ class GraphValidator:
         errors: list[ValidationError] = []
         entry_nodes = self._check_entry(node_types, errors)
         self._check_exit(node_types, errors)
-        self._check_orphans(node_ids, node_types, outgoing, incoming, errors)
-        self._check_reachability(entry_nodes, node_ids, outgoing, errors)
-        self._check_cycles(node_ids, outgoing, errors)
+        self._check_orphans(
+            node_ids, node_types, node_names, outgoing, incoming, errors
+        )
+        self._check_reachability(entry_nodes, node_ids, node_names, outgoing, errors)
+        self._check_cycles(node_ids, node_names, outgoing, errors)
 
         return ValidationResult(is_valid=len(errors) == 0, errors=errors)
 
@@ -60,7 +63,7 @@ class GraphValidator:
             errors.append(
                 ValidationError(
                     error_type="missing_entry",
-                    message="Graph has no entry node",
+                    message="Graph has no entry node. Add a node with type 'entry' or 'entry_exit'.",
                 )
             )
         return entry_nodes
@@ -78,7 +81,7 @@ class GraphValidator:
             errors.append(
                 ValidationError(
                     error_type="missing_exit",
-                    message="Graph has no exit node",
+                    message="Graph has no exit node. Add a node with type 'exit' or 'entry_exit'.",
                 )
             )
 
@@ -86,6 +89,7 @@ class GraphValidator:
     def _check_orphans(
         node_ids: set[UUID],
         node_types: dict[UUID, str],
+        node_names: dict[UUID, str],
         outgoing: dict[UUID, set[UUID]],
         incoming: dict[UUID, set[UUID]],
         errors: list[ValidationError],
@@ -97,10 +101,11 @@ class GraphValidator:
             has_outgoing = len(outgoing.get(nid, set())) > 0
             has_incoming = len(incoming.get(nid, set())) > 0
             if not has_outgoing and not has_incoming:
+                name = node_names.get(nid, str(nid))
                 errors.append(
                     ValidationError(
                         error_type="orphan_node",
-                        message=f"Node {nid} has no incoming or outgoing edges",
+                        message=f"'{name}' has no connections. Connect it to other nodes.",
                         node_ids=[nid],
                     )
                 )
@@ -109,6 +114,7 @@ class GraphValidator:
     def _check_reachability(
         entry_nodes: list[UUID],
         node_ids: set[UUID],
+        node_names: dict[UUID, str],
         outgoing: dict[UUID, set[UUID]],
         errors: list[ValidationError],
     ) -> None:
@@ -127,10 +133,11 @@ class GraphValidator:
                     queue.append(target)
         unreachable = node_ids - reachable
         if unreachable:
+            names = [f"'{node_names.get(nid, str(nid))}'" for nid in unreachable]
             errors.append(
                 ValidationError(
                     error_type="unreachable_node",
-                    message="Nodes unreachable from entry",
+                    message=f"Unreachable from entry: {', '.join(names)}. Add edges from an upstream node.",
                     node_ids=list(unreachable),
                 )
             )
@@ -138,6 +145,7 @@ class GraphValidator:
     @staticmethod
     def _check_cycles(
         node_ids: set[UUID],
+        node_names: dict[UUID, str],
         outgoing: dict[UUID, set[UUID]],
         errors: list[ValidationError],
     ) -> None:
@@ -164,10 +172,11 @@ class GraphValidator:
                 _dfs(nid)
 
         if cycle_nodes:
+            names = [f"'{node_names.get(nid, str(nid))}'" for nid in cycle_nodes]
             errors.append(
                 ValidationError(
                     error_type="cycle_detected",
-                    message="Graph contains a cycle",
+                    message=f"Cycle detected involving: {', '.join(names)}. Remove an edge to break the loop.",
                     node_ids=list(cycle_nodes),
                 )
             )

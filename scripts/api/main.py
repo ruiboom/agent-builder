@@ -13,6 +13,8 @@ from scripts.api.routers.graphs import router as graphs_router
 from scripts.api.routers.knowledge import router as knowledge_router
 from scripts.api.routers.nodes import router as nodes_router
 from scripts.api.routers.prompts import router as prompts_router
+from scripts.api.routers.python_functions import router as python_functions_router
+from scripts.api.routers.templates import router as templates_router
 from scripts.api.routers.test_cases import router as test_cases_router
 from scripts.api.routers.test_results import router as test_results_router
 from scripts.api.routers.test_runs import router as test_runs_router
@@ -35,6 +37,7 @@ def create_app() -> FastAPI:
     app.include_router(edges_router)
     app.include_router(knowledge_router)
     app.include_router(prompts_router)
+    app.include_router(python_functions_router)
     app.include_router(execution_router)
     app.include_router(test_sets_router)
     app.include_router(test_cases_router)
@@ -42,6 +45,7 @@ def create_app() -> FastAPI:
     app.include_router(test_runs_router)
     app.include_router(evaluators_router)
     app.include_router(chat_router)
+    app.include_router(templates_router)
 
     @app.get("/api/health")
     def health() -> dict:

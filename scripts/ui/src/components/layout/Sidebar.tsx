@@ -1,11 +1,12 @@
 import { Link, useParams, useLocation } from 'react-router-dom'
-import { Bot, GitBranch, MessageSquare, FileText, Database, FlaskConical, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Bot, GitBranch, MessageSquare, FileText, Code2, Database, FlaskConical, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useUIStore } from '@/stores/ui'
 
 const agentTabs = [
   { path: 'graph', label: 'Graph', icon: GitBranch },
   { path: 'prompts', label: 'Prompts', icon: FileText },
+  { path: 'functions', label: 'Functions', icon: Code2 },
   { path: 'knowledge', label: 'Knowledge', icon: Database },
   { path: 'tests', label: 'Tests', icon: FlaskConical },
   { path: 'chat', label: 'Chat', icon: MessageSquare },

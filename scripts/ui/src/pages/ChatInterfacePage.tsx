@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useParams } from 'react-router-dom'
 import { RotateCcw } from 'lucide-react'
 import { useCreateSession, useSendMessage, useChatHistory, useResetSession } from '@/hooks/useChat'
@@ -9,22 +9,33 @@ import { useUIStore } from '@/stores/ui'
 export function ChatInterfacePage() {
   const { agentId } = useParams()
   const chatSessionId = useUIStore((s) => s.chatSessionId)
+  const setChatSessionId = useUIStore((s) => s.setChatSessionId)
   const createSession = useCreateSession()
   const sendMessage = useSendMessage(chatSessionId)
   const { data: history } = useChatHistory(chatSessionId)
   const resetSession = useResetSession()
+  const sessionCreatedForAgent = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!chatSessionId && agentId) {
+    if (agentId && agentId !== sessionCreatedForAgent.current) {
+      setChatSessionId(null)
+      sessionCreatedForAgent.current = agentId
       createSession.mutate(agentId)
     }
-  }, [agentId, chatSessionId, createSession])
+  }, [agentId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const sessionError = createSession.isError
+    ? String(createSession.error?.message || 'Session creation failed')
+    : null
 
   return (
     <div className="h-full flex flex-col">
       <div className="flex items-center justify-between px-4 py-2 border-b border-[hsl(var(--border))]">
         <div className="text-sm text-[hsl(var(--muted-foreground))]">
-          Session: {chatSessionId ? chatSessionId.slice(0, 8) + '...' : 'Creating...'}
+          {sessionError
+            ? <span className="text-red-500">Error: {sessionError}</span>
+            : <>Session: {chatSessionId ? chatSessionId.slice(0, 8) + '...' : 'Creating...'}</>
+          }
         </div>
         <button onClick={() => chatSessionId && resetSession.mutate(chatSessionId)}
           disabled={!chatSessionId}

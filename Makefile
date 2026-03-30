@@ -7,7 +7,7 @@ migrate:
 	uv run alembic upgrade head
 
 dev-api:
-	uv run uvicorn scripts.api.main:create_app --factory --reload --port 8000
+	uv run uvicorn scripts.api.main:create_app --factory --reload --port 8000 --env-file .env
 
 dev-ui:
 	cd scripts/ui && npm run dev

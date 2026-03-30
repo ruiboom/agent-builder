@@ -94,3 +94,10 @@ branch = true
 [tool.coverage.report]
 fail_under = 90
 show_missing = true
+
+[dependency-groups]
+dev = [
+    "black>=26.1.0",
+    "mypy>=1.19.1",
+    "ruff>=0.15.0",
+]

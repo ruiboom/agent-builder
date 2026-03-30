@@ -17,8 +17,9 @@ export function compileGraph(id: string): Promise<{ status: string }> {
   return apiPost<{ status: string }>(`/graphs/${id}/compile`)
 }
 
-export function listNodes(graphId: string): Promise<ListResponse<GraphNode>> {
-  return apiGet<ListResponse<GraphNode>>(`/graphs/${graphId}/nodes`)
+export async function listNodes(graphId: string): Promise<ListResponse<GraphNode>> {
+  const items = await apiGet<GraphNode[]>(`/graphs/${graphId}/nodes`)
+  return { items, total: items.length }
 }
 
 export function createNode(graphId: string, body: { name: string; node_type: string; position_x?: number; position_y?: number; configuration?: Record<string, unknown> }): Promise<GraphNode> {
@@ -33,8 +34,9 @@ export function deleteNode(id: string): Promise<GraphNode> {
   return apiDelete<GraphNode>(`/nodes/${id}`)
 }
 
-export function listEdges(graphId: string): Promise<ListResponse<GraphEdge>> {
-  return apiGet<ListResponse<GraphEdge>>(`/graphs/${graphId}/edges`)
+export async function listEdges(graphId: string): Promise<ListResponse<GraphEdge>> {
+  const items = await apiGet<GraphEdge[]>(`/graphs/${graphId}/edges`)
+  return { items, total: items.length }
 }
 
 export function createEdge(graphId: string, body: { source_node_id: string; target_node_id: string; edge_type?: string; condition?: string }): Promise<GraphEdge> {

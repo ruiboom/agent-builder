@@ -64,6 +64,13 @@ class StubNodeRepo:
     def list(self, limit=None, offset=None, include_deleted=False) -> list:
         return list(self._nodes.values())
 
+    def list_by_graph(self, graph_id: uuid.UUID) -> list:
+        return [
+            n
+            for n in self._nodes.values()
+            if n.graph_id == graph_id and n.deleted_at is None
+        ]
+
     def update(self, id: uuid.UUID, **kwargs: Any) -> Any:
         node = self._nodes.get(id)
         if node:
@@ -92,6 +99,13 @@ class StubEdgeRepo:
 
     def list(self, limit=None, offset=None, include_deleted=False) -> list:
         return list(self._edges.values())
+
+    def list_by_graph(self, graph_id: uuid.UUID) -> list:
+        return [
+            e
+            for e in self._edges.values()
+            if e.graph_id == graph_id and e.deleted_at is None
+        ]
 
     def soft_delete(self, id: uuid.UUID) -> Any:
         edge = self._edges.get(id)

@@ -6,7 +6,7 @@ export function createSession(agentId: string): Promise<ChatSession> {
 }
 
 export function sendMessage(sessionId: string, content: string): Promise<ChatMessageResponse> {
-  return apiPost<ChatMessageResponse>(`/chat/sessions/${sessionId}/messages`, { content })
+  return apiPost<ChatMessageResponse>(`/chat/sessions/${sessionId}/messages`, { message: content })
 }
 
 export function getHistory(sessionId: string): Promise<{ messages: ChatMessage[] }> {

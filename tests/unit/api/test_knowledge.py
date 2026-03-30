@@ -28,14 +28,16 @@ def _make_kb(
 def _make_document(
     name: str = "test-doc.md",
     kb_id: uuid.UUID | None = None,
+    knowledge_base_id: uuid.UUID | None = None,
     doc_id: uuid.UUID | None = None,
+    source: str = "/path/test-doc.md",
     status: str = "pending",
 ) -> SimpleNamespace:
     return SimpleNamespace(
         id=doc_id or uuid.uuid4(),
-        knowledge_base_id=kb_id or uuid.uuid4(),
+        knowledge_base_id=knowledge_base_id or kb_id or uuid.uuid4(),
         name=name,
-        source="/path/test-doc.md",
+        source=source,
         status=status,
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),

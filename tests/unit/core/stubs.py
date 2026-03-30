@@ -58,6 +58,7 @@ def make_graph(
             name=name,
             node_type=ntype,
             configuration={},
+            deleted_at=None,
         )
         for nid, name, ntype in nodes
     ]
@@ -77,6 +78,7 @@ def make_graph(
                 target_node_id=tgt,
                 edge_type=etype,
                 condition=cond,
+                deleted_at=None,
             )
         )
 

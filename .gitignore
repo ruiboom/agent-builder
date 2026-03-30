@@ -15,3 +15,12 @@ scripts/ui/dist/
 
 # Uploads
 uploads/
+
+# macOS
+.DS_Store
+
+# Agentic framework (development tooling)
+agentic-framework/
+
+# Planning documents (development tooling)
+planning/

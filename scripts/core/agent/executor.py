@@ -7,7 +7,7 @@ from scripts.core.agent.types import AgentState
 
 
 class NodeExecutor:
-    """Builds executable node functions that call prompt + knowledge + LLM."""
+    """Builds executable node functions for prompt-based or Python function nodes."""
 
     def __init__(
         self,
@@ -15,15 +15,25 @@ class NodeExecutor:
         vector_search: Any,
         llm_provider: Any,
         embedding_provider: Any,
+        python_function_service: Any = None,
     ) -> None:
         self._prompt_service = prompt_service
         self._vector_search = vector_search
         self._llm_provider = llm_provider
         self._embedding_provider = embedding_provider
+        self._python_function_service = python_function_service
 
     def build_node_function(self, node: Any) -> Any:
         """Build a callable node function for a graph node."""
         config = getattr(node, "configuration", {}) or {}
+        execution_mode = config.get("execution_mode", "prompt")
+
+        if execution_mode == "python_function":
+            return self._build_python_function_node(config)
+        return self._build_prompt_node(config)
+
+    def _build_prompt_node(self, config: dict[str, Any]) -> Any:
+        """Build a node function that renders a prompt and calls the LLM."""
         prompt_id = config.get("prompt_id")
         knowledge_base_id = config.get("knowledge_base_id")
 
@@ -77,5 +87,20 @@ class NodeExecutor:
                 "messages": updated_messages,
                 "current_response": response,
             }
+
+        return _node_fn
+
+    def _build_python_function_node(self, config: dict[str, Any]) -> Any:
+        """Build a node function that executes a stored Python function."""
+        python_function_id = config.get("python_function_id")
+        python_function_service = self._python_function_service
+
+        def _node_fn(state: AgentState) -> AgentState:
+            if not python_function_id or not python_function_service:
+                return state
+            result: AgentState = python_function_service.execute(
+                UUID(python_function_id), state
+            )
+            return result
 
         return _node_fn

@@ -5,6 +5,7 @@ from scripts.models.base import Base, SoftDeleteMixin, TimestampMixin
 from scripts.models.graph import Edge, Graph, Node
 from scripts.models.knowledge import Document, DocumentChunk, KnowledgeBase
 from scripts.models.prompt import Prompt
+from scripts.models.python_function import PythonFunction
 from scripts.models.testing import TestCase, TestResult, TestRun, TestSet
 
 __all__ = [
@@ -16,6 +17,7 @@ __all__ = [
     "Node",
     "Edge",
     "Prompt",
+    "PythonFunction",
     "KnowledgeBase",
     "Document",
     "DocumentChunk",

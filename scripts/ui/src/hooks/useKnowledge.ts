@@ -1,6 +1,23 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import * as knowledgeApi from '@/api/knowledge'
 
+export function useKnowledgeBases(agentId: string | undefined) {
+  return useQuery({
+    queryKey: ['knowledge-bases', agentId],
+    queryFn: () => knowledgeApi.listKnowledgeBases(agentId!),
+    enabled: !!agentId,
+  })
+}
+
+export function useCreateKnowledgeBase(agentId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (name: string) =>
+      knowledgeApi.createKnowledgeBase({ name, agent_id: agentId }),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['knowledge-bases', agentId] }) },
+  })
+}
+
 export function useDocuments(kbId: string | undefined) {
   return useQuery({
     queryKey: ['documents', kbId],
